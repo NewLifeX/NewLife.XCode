@@ -111,16 +111,17 @@ public abstract class DbBase : DisposeBase, IDatabase, IDbDialect
     /// <returns>提供者工厂；无法创建时返回 null</returns>
     protected DbProviderFactory? GetFactory(Boolean create)
     {
+        var type = GetType();
+        if (_factories.TryGetValue(type, out var factory)) return factory;
+
+        // 只读缓存不能标记为已初始化，否则后续真正创建工厂时会被 _inited 拦截
+        if (!create) return null;
+
+        // 如果已经初始化过，还没拿到工厂，那么没有必要创建第二次
+        if (_inited) return null;
+
         try
         {
-            var type = GetType();
-            if (_factories.TryGetValue(type, out var factory)) return factory;
-
-            if (!create) return null;
-
-            // 如果已经初始化过，还没拿到工厂，那么没有必要创建第二次
-            if (_inited) return null;
-
             // 先创建，再加锁加入集合。允许重复创建，避免死锁
             factory = CreateFactory();
             if (factory == null) return null;
@@ -131,7 +132,7 @@ public abstract class DbBase : DisposeBase, IDatabase, IDbDialect
             {
                 if (_factories.TryGetValue(type, out var factory2)) return factory2;
 
-                if (factory != null) _factories.Add(type, factory);
+                _factories.Add(type, factory);
 
                 return factory;
             }

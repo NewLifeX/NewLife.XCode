@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿using System.ComponentModel;
+using System.Data;
 using System.Data.Common;
 using NewLife;
 
@@ -11,9 +12,11 @@ public enum Migration
     Off = 0,
 
     /// <summary>只读。异步检查差异，不执行</summary>
+    [Description("Read-only")]
     ReadOnly = 1,
 
     /// <summary>默认。新建表结构</summary>
+    [Description("Enabled")]
     On = 2,
 
     /// <summary>完全。新建、修改、删除</summary>
@@ -34,15 +37,19 @@ public enum NameFormats
     None,
 
     /// <summary>全大写。不加引号</summary>
+    [Description("Uppercase")]
     Upper,
 
     /// <summary>全小写。不加引号</summary>
+    [Description("Lowercase")]
     Lower,
 
     /// <summary>下划线。转为下划线小写，不加引号</summary>
+    [Description("Underscore")]
     Underline,
 
     /// <summary>精确。保持原样并强制加引号，物理名称逐字匹配且区分大小写，XML模型同时保留名称的精确大小写</summary>
+    [Description("Exact")]
     Exact,
 }
 

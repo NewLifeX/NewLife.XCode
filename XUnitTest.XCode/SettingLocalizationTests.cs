@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using NewLife;
 using XCode;
+using XCode.DataAccessLayer;
 using XCode.Membership;
 using Xunit;
 
@@ -98,22 +99,28 @@ public class SettingLocalizationTests : IDisposable
         }
     }
 
-    [Fact(DisplayName = "日志脱敏模式选项带可翻译标签")]
-    public void LogMaskModeOptionsHaveLabels()
+    [Fact(DisplayName = "设置页枚举选项带可翻译标签")]
+    public void SettingEnumOptionsHaveLabels()
     {
         if (LocalizationTestHelper.IsInvariantGlobalization) return;
 
         LoadAssemblies();
         Localization.Culture = new CultureInfo("zh-Hans");
 
-        var labels = new (String Name, String Zh)[]
+        var labels = new (Type Type, String Name, String Zh)[]
         {
-            (nameof(LogMaskModes.PasswordOnly), "仅口令"),
-            (nameof(LogMaskModes.Partial), "部分脱敏"),
+            (typeof(LogMaskModes), nameof(LogMaskModes.PasswordOnly), "仅口令"),
+            (typeof(LogMaskModes), nameof(LogMaskModes.Partial), "部分脱敏"),
+            (typeof(Migration), nameof(Migration.ReadOnly), "只读"),
+            (typeof(Migration), nameof(Migration.On), "启用"),
+            (typeof(NameFormats), nameof(NameFormats.Upper), "全大写"),
+            (typeof(NameFormats), nameof(NameFormats.Lower), "全小写"),
+            (typeof(NameFormats), nameof(NameFormats.Underline), "下划线"),
+            (typeof(NameFormats), nameof(NameFormats.Exact), "精确"),
         };
-        foreach (var (name, zh) in labels)
+        foreach (var (type, name, zh) in labels)
         {
-            var label = typeof(LogMaskModes).GetField(name)!.GetCustomAttribute<DescriptionAttribute>()!.Description;
+            var label = type.GetField(name)!.GetCustomAttribute<DescriptionAttribute>()!.Description;
             Assert.Equal(zh, Localization.Translate(label));
         }
     }
@@ -137,6 +144,12 @@ public class SettingLocalizationTests : IDisposable
             "XCode settings",
             "Passwords only",
             "Partial masking",
+            "Enabled",
+            "Read-only",
+            "Uppercase",
+            "Lowercase",
+            "Underscore",
+            "Exact",
         };
         foreach (var culture in cultures)
         {

@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "ขีดจำกัด SQL ช้า (มิลลิวินาที). คำสั่ง SQL ที่ช้ากว่าค่านี้จะถูกบันทึก 0 จะปิดการบันทึก SQL ช้า ค่าเริ่มต้น 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "ความยาว SQL สูงสุด (อักขระ). SQL ที่ยาวกว่านี้จะถูกตัดในบันทึก 0 จะปิดการตัด ค่าเริ่มต้น 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "โหมดปิดบังบันทึก. ความเข้มงวดเพิ่มขึ้น: Off ไม่ปิดบัง (ดีบักภายในเท่านั้น), PasswordOnly เฉพาะรหัสผ่าน, Partial ปิดบังรหัสผ่านทั้งหมดและคงหัวท้ายของความลับและโทเค็น, Full ปิดบังข้อมูลรับรองทั้งหมด (ค่าเริ่มต้น)"
+"Passwords only": "เฉพาะรหัสผ่าน"
+"Partial masking": "ปิดบังบางส่วน"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "การปิดบังบันทึก SQL. ปิดบังรหัสผ่าน ความลับ และโทเค็นในบันทึก SQL และข้อยกเว้นตามโหมดปิดบัง เปิดใช้งานโดยค่าเริ่มต้น"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "CRUD แบบมีพารามิเตอร์. ใช้ SQL แบบมีพารามิเตอร์ในการเพิ่ม อัปเดต และลบ เพื่อหลีกเลี่ยงความเสี่ยงจากการแทรก SQL ปิดใช้งานโดยค่าเริ่มต้น"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "หมดเวลาคำสั่ง (วินาที). หมดเวลาการเรียกใช้คำสั่ง SQL 0 หมายถึงไม่จำกัด ค่าเริ่มต้น 0"

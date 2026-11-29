@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "慢SQL阈值（毫秒）。执行时间超过该值的SQL写入日志，0表示不记录慢SQL，默认1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "SQL最大长度（字符）。日志中单条SQL超过该长度将被截断，0表示不截断，默认4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "日志脱敏模式。按严格程度递增：Off 原样记录凭据（仅限本地调试），PasswordOnly 只掩口令，Partial 口令全掩、密钥与令牌保留头尾，Full 全部凭据掩码（默认）"
+"Passwords only": "仅口令"
+"Partial masking": "部分脱敏"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "SQL日志脱敏。按脱敏模式掩码SQL日志与异常中的口令、密钥和令牌，默认开启"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "参数化增删改查。使用参数化SQL执行增删改，避免拼接SQL带来的注入风险，默认关闭"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "命令超时（秒）。SQL命令执行超时时间，0表示不限制，默认0"

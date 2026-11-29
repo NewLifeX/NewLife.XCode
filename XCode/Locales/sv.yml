@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "Tröskel för långsam SQL (ms). SQL-satser som är långsammare än detta tröskelvärde loggas; 0 stänger av loggning av långsam SQL; standard 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "Maximal SQL-längd (tecken). Längre SQL trunkeras i loggar; 0 stänger av trunkering; standard 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "Loggmaskeringsläge. Ökande stränghet: Off (ingen maskering, endast lokal felsökning), PasswordOnly (endast lösenord), Partial (lösenord maskeras helt, början och slutet av hemligheter och tokens behålls), Full (alla autentiseringsuppgifter maskeras, standard)"
+"Passwords only": "Endast lösenord"
+"Partial masking": "Delvis maskering"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "SQL-loggmaskering. Maskerar lösenord, hemligheter och tokens i SQL-loggar och undantag enligt maskeringsläget; aktiverat som standard"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "Parametriserad CRUD. Utför infogning, uppdatering och borttagning med parametriserad SQL för att undvika injektionsrisker; inaktiverat som standard"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "Kommando-timeout (s). Timeout för körning av SQL-kommandon; 0 betyder obegränsat; standard 0"

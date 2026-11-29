@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "Ambang SQL lambat (ms). Pernyataan SQL yang lebih lambat dari ambang ini dicatat; 0 menonaktifkan pencatatan SQL lambat; default 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "Panjang maksimum SQL (karakter). SQL yang lebih panjang dipotong di log; 0 menonaktifkan pemotongan; default 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "Mode penyamaran log. Tingkat ketat meningkat: Off (tanpa penyamaran, hanya debug lokal), PasswordOnly (hanya kata sandi), Partial (kata sandi disamarkan sepenuhnya, awal dan akhir rahasia serta token dipertahankan), Full (semua kredensial disamarkan, default)"
+"Passwords only": "Hanya kata sandi"
+"Partial masking": "Penyamaran sebagian"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "Penyamaran log SQL. Menyamarkan kata sandi, rahasia, dan token di log SQL dan pengecualian sesuai mode penyamaran; aktif secara default"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "CRUD berparameter. Menjalankan insert, update, dan delete dengan SQL berparameter untuk menghindari risiko injeksi; nonaktif secara default"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "Timeout perintah (s). Timeout eksekusi perintah SQL; 0 berarti tanpa batas; default 0"

@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "Ngưỡng SQL chậm (ms). Các câu lệnh SQL chậm hơn ngưỡng này được ghi nhật ký; 0 tắt ghi nhật ký SQL chậm; mặc định 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "Độ dài SQL tối đa (ký tự). SQL dài hơn sẽ bị cắt trong nhật ký; 0 tắt cắt bớt; mặc định 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "Chế độ che nhật ký. Mức độ nghiêm ngặt tăng dần: Off (không che, chỉ gỡ lỗi cục bộ), PasswordOnly (chỉ mật khẩu), Partial (che toàn bộ mật khẩu, giữ đầu và cuối của bí mật và mã thông báo), Full (che tất cả thông tin xác thực, mặc định)"
+"Passwords only": "Chỉ mật khẩu"
+"Partial masking": "Che một phần"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "Che nhật ký SQL. Che mật khẩu, bí mật và mã thông báo trong nhật ký SQL và ngoại lệ theo chế độ che; bật mặc định"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "CRUD tham số hóa. Thực hiện chèn, cập nhật và xóa bằng SQL tham số hóa để tránh rủi ro chèn mã; tắt mặc định"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "Thời gian chờ lệnh (s). Thời gian chờ thực thi lệnh SQL; 0 nghĩa là không giới hạn; mặc định 0"

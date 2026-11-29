@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "סף SQL איטי (מילישניות). פקודות SQL איטיות מהסף הזה נרשמות ביומן; 0 משבית רישום SQL איטי; ברירת מחדל 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "אורך SQL מקסימלי (תווים). SQL ארוך יותר נחתך ביומנים; 0 משבית חיתוך; ברירת מחדל 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "מצב מיסוך יומנים. חומרה עולה: Off (ללא מיסוך, ניפוי מקומי בלבד), PasswordOnly (סיסמאות בלבד), Partial (סיסמאות ממוסכות במלואן, ראש וסוף של סודות ואסימונים נשמרים), Full (כל פרטי ההזדהות ממוסכים, ברירת מחדל)"
+"Passwords only": "סיסמאות בלבד"
+"Partial masking": "מיסוך חלקי"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "מיסוך יומן SQL. ממסך סיסמאות, סודות ואסימונים ביומני SQL ובחריגים לפי מצב המיסוך; מופעל כברירת מחדל"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "CRUD עם פרמטרים. מבצע הוספה, עדכון ומחיקה עם SQL עם פרמטרים כדי למנוע סיכוני הזרקה; מושבת כברירת מחדל"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "פסק זמן לפקודה (שניות). פסק זמן לביצוע פקודות SQL; 0 משמעו ללא הגבלה; ברירת מחדל 0"

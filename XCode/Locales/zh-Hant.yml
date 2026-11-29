@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "慢 SQL 閾值（毫秒）。執行時間超過此值的 SQL 會寫入記錄，0 表示不記錄慢 SQL，預設 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "SQL 最大長度（字元）。記錄中單條 SQL 超過此長度將被截斷，0 表示不截斷，預設 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "記錄脫敏模式。依嚴格程度遞增：Off 原樣記錄憑證（僅限本機偵錯），PasswordOnly 只遮罩口令，Partial 口令全遮罩、金鑰與權杖保留頭尾，Full 全部憑證遮罩（預設）"
+"Passwords only": "僅口令"
+"Partial masking": "部分遮罩"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "SQL 記錄脫敏。依脫敏模式遮罩 SQL 記錄與例外中的口令、金鑰和權杖，預設開啟"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "參數化增刪改查。使用參數化 SQL 執行增刪改，避免拼接 SQL 帶來的注入風險，預設關閉"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "命令逾時（秒）。SQL 命令執行逾時時間，0 表示不限制，預設 0"

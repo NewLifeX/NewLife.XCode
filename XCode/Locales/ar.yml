@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "حد SQL البطيء (مللي ثانية). تُسجَّل عبارات SQL الأبطأ من هذا الحد؛ 0 يعطّل تسجيل SQL البطيء؛ الافتراضي 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "الحد الأقصى لطول SQL (أحرف). يُقتطع SQL الأطول في السجلات؛ 0 يعطّل الاقتطاع؛ الافتراضي 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "وضع إخفاء السجلات. صرامة متزايدة: Off (بدون إخفاء، للتشخيص المحلي فقط)، PasswordOnly (كلمات المرور فقط)، Partial (إخفاء كلمات المرور بالكامل مع الاحتفاظ بأول وآخر الأسرار والرموز)، Full (إخفاء جميع بيانات الاعتماد، الافتراضي)"
+"Passwords only": "كلمات المرور فقط"
+"Partial masking": "إخفاء جزئي"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "إخفاء سجل SQL. يخفي كلمات المرور والأسرار والرموز في سجلات SQL والاستثناءات وفقًا لوضع الإخفاء؛ ممكّن افتراضيًا"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "CRUD ذو معاملات. ينفّذ الإدراج والتحديث والحذف بـ SQL ذي معاملات لتجنب مخاطر الحقن؛ معطّل افتراضيًا"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "مهلة الأمر (ث). مهلة تنفيذ أوامر SQL؛ 0 يعني غير محدودة؛ الافتراضي 0"

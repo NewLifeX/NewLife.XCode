@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "느린 SQL 임계값(밀리초). 이 값보다 느린 SQL을 로그에 기록합니다. 0이면 느린 SQL 기록을 사용하지 않습니다. 기본값 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "SQL 최대 길이(문자). 로그의 SQL이 이 길이를 넘으면 잘라냅니다. 0이면 자르지 않습니다. 기본값 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "로그 마스킹 모드. 엄격도 증가 순서: Off 마스킹 없음(로컬 디버깅 전용), PasswordOnly 비밀번호만, Partial 비밀번호는 전체 마스킹하고 비밀과 토큰은 앞뒤를 남김, Full 모든 자격 증명 마스킹(기본)"
+"Passwords only": "비밀번호만"
+"Partial masking": "부분 마스킹"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "SQL 로그 마스킹. 마스킹 모드에 따라 SQL 로그와 예외의 비밀번호, 비밀, 토큰을 마스킹합니다. 기본적으로 사용합니다"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "매개 변수화 CRUD. 매개 변수화 SQL로 삽입, 수정, 삭제를 실행하여 SQL 주입 위험을 줄입니다. 기본적으로 사용하지 않습니다"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "명령 제한 시간(초). SQL 명령 실행 제한 시간입니다. 0이면 제한 없음. 기본값 0"

@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using NewLife;
 using XCode;
+using XCode.Membership;
 using Xunit;
 
 namespace XUnitTest.XCode;
@@ -97,6 +98,26 @@ public class SettingLocalizationTests : IDisposable
         }
     }
 
+    [Fact(DisplayName = "日志脱敏模式选项带可翻译标签")]
+    public void LogMaskModeOptionsHaveLabels()
+    {
+        if (LocalizationTestHelper.IsInvariantGlobalization) return;
+
+        LoadAssemblies();
+        Localization.Culture = new CultureInfo("zh-Hans");
+
+        var labels = new (String Name, String Zh)[]
+        {
+            (nameof(LogMaskModes.PasswordOnly), "仅口令"),
+            (nameof(LogMaskModes.Partial), "部分脱敏"),
+        };
+        foreach (var (name, zh) in labels)
+        {
+            var label = typeof(LogMaskModes).GetField(name)!.GetCustomAttribute<DescriptionAttribute>()!.Description;
+            Assert.Equal(zh, Localization.Translate(label));
+        }
+    }
+
     [Fact(DisplayName = "XCode 设置词条在 31 种语言下均有译文")]
     public void AllCulturesHaveSettingsTranslations()
     {
@@ -114,6 +135,8 @@ public class SettingLocalizationTests : IDisposable
             "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default",
             "Query cache expiration (s). Caches query results by SQL; 0 disables caching; default 0",
             "XCode settings",
+            "Passwords only",
+            "Partial masking",
         };
         foreach (var culture in cultures)
         {

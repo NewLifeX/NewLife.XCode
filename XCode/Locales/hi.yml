@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "धीमे SQL की सीमा (मि.से.)। इस सीमा से धीमे SQL कथन लॉग किए जाते हैं; 0 धीमे SQL लॉग को बंद करता है; डिफ़ॉल्ट 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "अधिकतम SQL लंबाई (वर्ण)। इससे लंबा SQL लॉग में काटा जाता है; 0 काटने को बंद करता है; डिफ़ॉल्ट 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "लॉग मास्किंग मोड। बढ़ती कठोरता: Off (कोई मास्किंग नहीं, केवल स्थानीय डिबगिंग), PasswordOnly (केवल पासवर्ड), Partial (पासवर्ड पूरी तरह मास्क, गुप्त जानकारी और टोकन का आरंभ और अंत सुरक्षित), Full (सभी क्रेडेंशियल मास्क, डिफ़ॉल्ट)"
+"Passwords only": "केवल पासवर्ड"
+"Partial masking": "आंशिक मास्किंग"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "SQL लॉग मास्किंग। मास्किंग मोड के अनुसार SQL लॉग और अपवादों में पासवर्ड, गोपनीय जानकारी और टोकन मास्क करता है; डिफ़ॉल्ट रूप से सक्षम"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "पैरामीटरयुक्त CRUD। SQL इंजेक्शन के जोखिम से बचने के लिए पैरामीटरयुक्त SQL से सम्मिलित, अद्यतन और हटाएँ निष्पादित करता है; डिफ़ॉल्ट रूप से बंद"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "कमांड टाइमआउट (से.)। SQL कमांड निष्पादन का टाइमआउट; 0 का अर्थ असीमित है; डिफ़ॉल्ट 0"

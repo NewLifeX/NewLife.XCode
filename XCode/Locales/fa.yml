@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "آستانه SQL کند (میلی‌ثانیه). دستورهای SQL کندتر از این آستانه ثبت می‌شوند؛ 0 ثبت SQL کند را غیرفعال می‌کند؛ پیش‌فرض 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "حداکثر طول SQL (نویسه). SQL طولانی‌تر در گزارش‌ها بریده می‌شود؛ 0 بریدن را غیرفعال می‌کند؛ پیش‌فرض 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "حالت پوشاندن گزارش. سخت‌گیری فزاینده: Off (بدون پوشاندن، فقط اشکال‌زدایی محلی)، PasswordOnly (فقط گذرواژه‌ها)، Partial (گذرواژه‌ها کاملاً پوشانده می‌شوند و ابتدا و انتهای رازها و نشانه‌ها حفظ می‌شود)، Full (همه اعتبارنامه‌ها پوشانده می‌شوند، پیش‌فرض)"
+"Passwords only": "فقط گذرواژه‌ها"
+"Partial masking": "پوشاندن جزئی"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "پوشاندن گزارش SQL. گذرواژه‌ها، رازها و نشانه‌ها را در گزارش‌های SQL و استثناها مطابق حالت پوشاندن می‌پوشاند؛ به‌طور پیش‌فرض فعال است"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "CRUD پارامتری. درج، به‌روزرسانی و حذف را با SQL پارامتری اجرا می‌کند تا از خطر تزریق جلوگیری شود؛ به‌طور پیش‌فرض غیرفعال است"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "مهلت دستور (ثانیه). مهلت اجرای دستورهای SQL؛ 0 یعنی بدون محدودیت؛ پیش‌فرض 0"

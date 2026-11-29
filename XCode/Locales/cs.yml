@@ -349,6 +349,8 @@
 "Slow SQL threshold (ms). SQL statements slower than this are logged; 0 disables slow SQL logging; default 1000": "Práh pomalého SQL (ms). Příkazy SQL pomalejší než tento práh se zapisují do protokolu; 0 vypne protokolování pomalého SQL; výchozí 1000"
 "Maximum SQL length (chars). SQL longer than this is truncated in logs; 0 disables truncation; default 4096": "Maximální délka SQL (znaky). Delší SQL se v protokolech zkrátí; 0 vypne zkracování; výchozí 4096"
 "Log masking mode. Increasing strictness: Off (no masking, local debugging only), PasswordOnly (passwords only), Partial (passwords fully masked, keep the head and tail of secrets and tokens), Full (all credentials masked, default)": "Režim maskování protokolu. Rostoucí přísnost: Off (bez maskování, pouze místní ladění), PasswordOnly (pouze hesla), Partial (hesla plně maskována, začátek a konec tajemství a tokenů zachován), Full (všechny přihlašovací údaje maskovány, výchozí)"
+"Passwords only": "Pouze hesla"
+"Partial masking": "Částečné maskování"
 "SQL log masking. Masks passwords, secrets and tokens in SQL logs and exceptions according to the masking mode; enabled by default": "Maskování protokolu SQL. Maskuje hesla, tajemství a tokeny v protokolech SQL a výjimkách podle režimu maskování; ve výchozím nastavení zapnuto"
 "Parameterized CRUD. Executes insert, update and delete with parameterized SQL to avoid injection risks; disabled by default": "Parametrizované CRUD. Provádí vkládání, aktualizaci a mazání parametrizovaným SQL, aby se zabránilo riziku injekce; ve výchozím nastavení vypnuto"
 "Command timeout (s). Timeout for SQL command execution; 0 means unlimited; default 0": "Časový limit příkazu (s). Časový limit provádění příkazů SQL; 0 znamená bez omezení; výchozí 0"

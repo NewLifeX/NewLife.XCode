@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Text.RegularExpressions;
 using NewLife;
 using XCode.Configuration;
@@ -13,9 +14,11 @@ public enum LogMaskModes
     Off = 0,
 
     /// <summary>仅口令。口令类字段全掩，密钥与令牌原样记录</summary>
+    [Description("Passwords only")]
     PasswordOnly = 1,
 
     /// <summary>部分。口令全掩，密钥与令牌保留头尾</summary>
+    [Description("Partial masking")]
     Partial = 2,
 
     /// <summary>完全。所有凭据整值掩码，默认</summary>

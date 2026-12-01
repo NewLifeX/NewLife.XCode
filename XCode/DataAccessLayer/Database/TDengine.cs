@@ -23,9 +23,8 @@ class TDengine : RemoteDb
     /// <returns></returns>
     protected override DbProviderFactory? CreateFactory()
     {
-        // 只做本地加载（工程引用或 NuGet 包），未安装时直接提示包名，避免运行时联网下载
-        var type = DriverLoader.Load("NewLife.TDengine.Data.TDengineFactory", null, "NewLife.TDengine.dll", null);
-        var factory = GetProviderFactory(type);
+        // 本地优先（工程引用或 NuGet 包），缺失时按候选链接名从插件站点 adonet 目录联网下载
+        var factory = LoadFactory("NewLife.TDengine.Data.TDengineFactory", "NewLife.TDengine.dll");
         if (factory == null)
         {
             var package = DriverPackages.Get(DatabaseType.TDengine);

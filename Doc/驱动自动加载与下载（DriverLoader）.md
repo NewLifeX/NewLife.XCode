@@ -118,6 +118,12 @@ protected override DbProviderFactory? CreateFactory()
 }
 ```
 
+多数内置数据库（Ase、Firebird、Presto、Snowflake、Spanner、TDengine、Teradata、Vertica、YashanDB）调用 `DbBase.LoadFactory(typeName, assemblyFile)`：先本地加载，缺失时按候选链接名联网下载，仍失败则返回 null，由各数据库给出提示。
+
+下载站约定：文件放在 `/adonet` 目录，命名为 `{链接名}_v{版本}_{yyyyMMdd}.zip`，包内为扁平 DLL。链接名由程序集名派生（如 `NewLife.TDengine_netstandard20`），`DriverLoader` 优先使用列表页给出的哈希校验下载结果。
+
+> 注意：托管驱动若引用 NewLife.Core，其引用版本必须不高于宿主已加载的 Core 版本（.NET 默认程序集绑定只允许向更高版本滚动），否则下载后加载会报找不到程序集。
+
 ---
 
 ## 9. 关联阅读

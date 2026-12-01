@@ -167,12 +167,11 @@ internal abstract class PrestoBase : RemoteDb
         _ => FastCountMode.Auto,
     };
 
-    /// <summary>加载 NewLife.Presto 驱动工厂。只做本地加载，未安装时提示包名，避免运行时联网下载</summary>
+    /// <summary>加载 NewLife.Presto 驱动工厂。本地优先（工程引用或 NuGet 包），缺失时从插件站点 adonet 目录联网下载</summary>
     /// <returns></returns>
     internal static DbProviderFactory? LoadPrestoFactory()
     {
-        var type = DriverLoader.Load("NewLife.Presto.PrestoClientFactory", null, "NewLife.Presto.dll", null);
-        var factory = GetProviderFactory(type);
+        var factory = LoadFactory("NewLife.Presto.PrestoClientFactory", "NewLife.Presto.dll");
         if (factory == null)
         {
             var package = DriverPackages.Get(DatabaseType.Presto);

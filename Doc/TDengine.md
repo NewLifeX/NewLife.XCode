@@ -2,7 +2,7 @@
 
 XCode 支持 TDengine 时序数据库，采用 HTTP REST API 方式连接，无需安装 native 驱动，具有更好的跨平台兼容性。
 
-驱动已拆分为独立仓库 [NewLife.TDengine](https://github.com/NewLifeX/NewLife.TDengine)，以同名 NuGet 包发布，XCode 运行时按类型名反射加载。未安装时首次访问数据库会直接提示需要添加的包名。
+驱动已拆分为独立仓库 [NewLife.TDengine](https://github.com/NewLifeX/NewLife.TDengine)，以同名 NuGet 包发布，XCode 运行时按类型名反射加载。本地没有驱动时会自动从插件站点 `http://x.newlifex.com/adonet` 下载到 Plugins 目录，下载失败才提示需要添加的包名。
 
 ```shell
 dotnet add package NewLife.TDengine
@@ -110,7 +110,7 @@ meter.Insert();
 2. REST/WebSocket 需要 taosAdapter 处于运行状态
 3. REST 模式的性能略低于原生连接，但对大多数应用来说差异可忽略；大批量读写建议使用 `ws://`
 4. 连接字符串中的 Database 参数对应 TDengine 的数据库名
-5. 驱动需随应用安装（`NewLife.TDengine`），XCode 包本身不携带驱动
+5. XCode 包本身不携带驱动：本地未安装时首次访问会自动联网下载；离线环境需预先安装 `NewLife.TDengine` 包
 
 ## 从 Native 模式迁移
 

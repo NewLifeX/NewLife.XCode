@@ -1,14 +1,47 @@
 # NewLife.XCode 更新日志
 
-## [Unreleased]
+## v12.4.2026.1201 (2026-12-01)
 
-### Added
-- 为同步内置抽取器增加可选逐页查询回调，保留默认查询和外部抽取器合同；增加 `NameFormats.Exact` 与兼容 XML 重载，显式保留物理名称大小写。
-- 新增 `XCode.Presto` 与 `XCode.TDengine` 依赖包，分别接入 `NewLife.Presto`、`NewLife.TDengine` 自有驱动；发布工作流同步打包。
+### 实体过滤器体系
+- **统一过滤器管道**：新增 `IEntityFilter` 与 `EntityContext`，单条 CRUD、批量写入与查询统一接入 `Meta.Filters`，支持 `Order` 优先级、`EntityFilterScope` 显式绕过与条件写过滤
+- **数据库命令过滤器**：DAL 层新增命令过滤器，可在 SQL 执行前后拦截并改写上下文
+- **租户与数据权限**：Membership 新增租户与数据权限过滤器，按实体自动附加过滤条件
+- **代码生成**：生成实体过滤器注册代码，业务过滤器随实体一并启用
 
-### Changed
-- Presto 与 Trino 统一改用 `NewLife.Presto` 驱动（`Trino` 通过 `Protocol=Trino` 切换协议头），移除 `NReco.PrestoAdo` 与 `Trino.Client.ADO` 回退路径；连接串的 `EnableSSL`/`TrinoHeaders` 自动归一化为 `UseSsl`/`Protocol`。
-- Presto/Trino 开启参数化查询：驱动在客户端把 `@name` 绑定为安全字面量，跳过字符串与注释。
+### 多数据库与驱动
+- **Presto/Trino 自有驱动**：新增 `XCode.Presto` 包，统一改用 `NewLife.Presto` 驱动（`Protocol=Trino` 切换协议），移除 `NReco.PrestoAdo` 与 `Trino.Client.ADO` 回退；连接串 `EnableSSL`/`TrinoHeaders` 归一化为 `UseSsl`/`Protocol`；驱动缺失时自动从插件站点下载
+- **Presto/Trino 增强**：开启参数化查询（客户端把 `@name` 绑定为安全字面量），支持数组只读强类型与包含查询、`FastCount` 快速计数；反向工程补齐注释、主键与分区索引并改为逐表并发取元数据
+- **TDengine 驱动拆分**：新增 `XCode.TDengine` 包，接入纯托管 `NewLife.TDengine` 驱动，按 Server 地址 scheme 自动选择 REST、WebSocket 或原生 RPC 传输
+- **新增数据库提供者**：新增 OpenTSDB、IoTDB、Prometheus 时序库与 SAP ASE、Vertica、Snowflake、Teradata、YashanDB、MonetDB、Google Cloud Spanner，恢复 Firebird；新增数据库产品目录与协议兼容别名（GreptimeDB/CrateDB 等），InfluxDB 自动适配 1.x/3.x
+- **能力模型与元数据**：公开数据库基类并引入能力模型与方言接口，拆分元数据接口并保留 `IMetaData` 组合门面；新增类型化 DDL 命令并保留旧入口兼容
+- **窗口函数**：新增窗口函数 AST、方言渲染与内存回退，按版本声明各库窗口能力
+- **数组读写**：PostgreSQL/VastBase 支持数组读写与 DDL；修正数组字段代码生成与实体克隆
+
+### 查询与缓存
+- **精确计数自适应**：`Meta.Count` 精确计数上限按实测耗时逐表自适应，新增 `FastCount` 与 PostgreSQL/VastBase 快速计数
+- **整表缓存**：加载后同步行数并减少重复计数；修复刷新期间并发写入被旧快照覆盖、缓存失效刷新与单对象缓存写入
+- **结果集窗口回退**：窗口回退不再修改缓存中的结果集
+
+### 安全加固
+- **SQL 注入防护**：排序子句校验、映射写入、元数据与表名转义、代码生成描述与文件名转义
+- **备份与配置**：备份恢复路径囚笼与数据包恢复保护；配置缓存加密失败兜底并沿用分类名密钥
+- **日志脱敏**：新增审计日志脱敏开关与分档枚举配置，写入前脱敏；修正 SQL 日志脱敏与异常分类
+- **驱动下载**：驱动下载增加哈希校验与协议限制
+
+### 配置与工具
+- **设置项重整**：`XCodeSetting` 设置项名称与分类统一，补齐反向工程、名称格式与日志脱敏模式的多语言标签
+- **集群配置同步**：新增 `ConfigSyncManager`，支持集群节点配置同步
+- **ETL 抽取器**：内置同步抽取器增加可选逐页查询回调，保留默认查询与外部抽取器合同
+- **命名格式**：新增 `NameFormats.Exact` 与兼容 XML 重载，显式保留物理名称大小写；内置实体字段统一 `Id` 命名并保留旧字段名兼容别名
+- **代码分析**：内置 `XC0001` 分析器，跨程序集直接使用 `Entity._` 时告警
+- **实体队列**：溢出等待可配置并修正并发摘取
+
+### 工程与依赖
+- **目标框架**：新增 net11.0 目标；AOT 冒烟覆盖 NewLife.MySql 双驱动
+- **质量门禁**：新增 db-compat 真机数据库测试工作流并校正容器镜像与启动参数；清理全部可空性告警
+- **依赖更新**：NewLife.Core 12.1.2026.1201、NewLife.MySql 1.7.2026.1201、NewLife.Presto/NewLife.TDengine 1.0.2026.1201、NewLife.NovaDb 1.0.2026.1024、NewLife.Remoting 4.0.2026.1024、NewLife.Redis 7.0.2026.1024、NewLife.Stardust 3.10.2026.1024、NewLife.UnitTest 1.2.2026.1201
+
+---
 
 ## v12.3.2026.1024 (2026-10-24)
 

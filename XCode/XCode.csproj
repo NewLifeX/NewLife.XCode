@@ -7,7 +7,7 @@
     <Description>High-performance .NET data middleware (super ORM) focused on CRUD and massive data, with multi-level caching, automatic migration, sharding, strongly-typed queries and cross-database migration.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 NewLife</Copyright>
-    <VersionPrefix>12.3</VersionPrefix>
+    <VersionPrefix>12.4</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -36,7 +36,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/X</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>SonnetDB 官方 ADO.NET 驱动适配与 net10.0 依赖包；31 种语言运行时消息与实体元数据本地化；NativeAOT 兼容（net8/net10）与 16 场景冒烟；实体缓存并发刷新修复；SqlServer 批量超时、PostgreSQL/SqlServer 自动建库与属性更新 SQL 改写修复；依赖升级到 NewLife.Core 12.0.2026.1024 等最新正式版；新增导航、树形、ETL、迁移、多结果集测试</PackageReleaseNotes>
+    <PackageReleaseNotes>新增实体过滤器管道（单条/批量/查询）与租户数据权限过滤器；新增 XCode.Presto、XCode.TDengine 驱动包；补齐 OpenTSDB/IoTDB/Prometheus 等十余种数据库、窗口函数内存回退与数组读写；Meta.Count 精确计数上限逐表自适应并新增 FastCount；日志脱敏分档、备份路径囚笼与 SQL 注入加固；新增 net11.0 目标与真机数据库测试工作流；依赖升级到 NewLife.Core 12.1.2026.1201 等最新正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
@@ -51,7 +51,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NewLife.Core" Version="12.0.2026.1128-beta0257" />
+    <PackageReference Include="NewLife.Core" Version="12.1.2026.1201" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="NewLife" />

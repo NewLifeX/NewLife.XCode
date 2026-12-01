@@ -22,7 +22,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.XCode</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName);TDengine;taos</PackageTags>
-    <PackageReleaseNotes>接入 NewLife.TDengine 纯托管驱动，零本机依赖；按 Server 地址 scheme 自动选择 REST、WebSocket 或原生 RPC 传输</PackageReleaseNotes>
+    <PackageReleaseNotes>接入NewLife.TDengine 1.0.2026.1201正式版；按Server地址scheme自动选择REST、WebSocket或原生RPC传输；修复3.x响应结构与元数据文本解码</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
@@ -37,7 +37,7 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NewLife.TDengine" Version="1.0.2026.1122-beta0844" />
+    <PackageReference Include="NewLife.TDengine" Version="1.0.2026.1201" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\XCode\XCode.csproj" />

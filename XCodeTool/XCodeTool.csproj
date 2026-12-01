@@ -29,7 +29,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/X</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.3；命令行提示支持31种语言本地化；修复枚举命名空间与搜索参数类型映射；支持表级反向工程模式与Migration配置；增强Between区间查询表达能力并完善测试；支持DbCommand.ToString作为SQL预览输出；优化批量Update与Upsert SQL生成稳定性</PackageReleaseNotes>
+    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.4；命令行提示补齐反向工程、名称格式与日志脱敏模式多语言标签；版本检测沿项目引用链查找并迁移租户接口；目标框架新增net11.0</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
   </PropertyGroup>

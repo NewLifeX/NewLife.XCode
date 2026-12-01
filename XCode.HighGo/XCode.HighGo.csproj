@@ -22,7 +22,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/X</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.3；支持DbCommand.ToString作为SQL预览输出；增强FieldExtension.Between区间查询能力；优化批量Update与Upsert SQL生成逻辑并修复逗号拼接问题；统一批量实体操作过滤空元素并优化批处理稳定性</PackageReleaseNotes>
+    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.4；接入实体过滤器管道与数据库命令过滤器；加强SQL排序、表名与元数据转义防注入；依赖升级到最新正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>

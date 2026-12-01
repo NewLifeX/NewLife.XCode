@@ -22,7 +22,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.XCode</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName);Presto;Trino</PackageTags>
-    <PackageReleaseNotes>接入 NewLife.Presto 纯托管驱动，Presto 与 Trino 共用一套实现；支持 @ 参数绑定、类型参数反解与批量元数据查询</PackageReleaseNotes>
+    <PackageReleaseNotes>接入NewLife.Presto 1.0.2026.1201正式版；支持Presto/Trino参数化查询、数组只读强类型与FastCount；反向工程补齐注释、主键与分区索引</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
@@ -37,7 +37,7 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NewLife.Presto" Version="1.0.2026.1122-beta0820" />
+    <PackageReference Include="NewLife.Presto" Version="1.0.2026.1201" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\XCode\XCode.csproj" />

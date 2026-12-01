@@ -19,7 +19,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.XCode</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;SonnetDB;ORM</PackageTags>
-    <PackageReleaseNotes>使用 SonnetDB 5.0 官方 ADO.NET 驱动；支持精确 Decimal、DATETIME2、持久注释、长度与精度迁移、Serializable、原生 Replace、Int64 分页及复合/无主键有界删除；能力与边界见 Doc/SonnetDB.md。</PackageReleaseNotes>
+    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.4；接入实体过滤器管道与数据库命令过滤器；加强表名与元数据转义防注入；依赖升级到最新正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
   </PropertyGroup>

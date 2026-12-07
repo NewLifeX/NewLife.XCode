@@ -11,6 +11,7 @@ using XCode;
 using XCode.Configuration;
 using XCode.DataAccessLayer;
 using XCode.Membership;
+using XCode.Model;
 using Xunit;
 
 // 兼容期测试直接使用旧拦截器
@@ -270,6 +271,29 @@ public class EntityFilterTests : IDisposable
     #endregion
 
     #region 条件与批量写
+    [Fact(DisplayName = "按主键查询单个实体经内存数据权限过滤后返回空")]
+    public void FindByKey_AppliesTenantFilter()
+    {
+        var item = new FilterTestEntity { Name = "tenant", TenantId = 1, UserId = 7 };
+        item.Insert();
+        Assert.NotNull(FilterTestEntity.FindByKey(item.Id));
+
+        // 租户不匹配时，主键查询在结果阶段被过滤
+        TenantContext.Current = new TenantContext { TenantId = 2 };
+        FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
+        Assert.Null(FilterTestEntity.FindByKey(item.Id));
+
+        TenantContext.Current = new TenantContext { TenantId = 1 };
+        Assert.NotNull(FilterTestEntity.FindByKey(item.Id));
+    }
+
+    [Fact(DisplayName = "按主键查询不存在的编号返回空")]
+    public void FindByKey_MissingReturnsNull()
+    {
+        Assert.Null(FilterTestEntity.FindByKey(0));
+        Assert.Null(FilterTestEntity.FindByKey(Int32.MaxValue));
+    }
+
     [Fact(DisplayName = "条件删除会把租户条件追加到 where")]
     public void Delete_Condition_AppliesTenantFilter()
     {

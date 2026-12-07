@@ -54,6 +54,12 @@ public class User : EntityController<User>
     /// <returns></returns>
     protected override IEnumerable<User> Search(Pager p)
     {
+        var id = p["id"].ToInt(-1);
+        if (id > 0)
+        {
+            var entity = User.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var roleId = p["roleId"].ToInt(-1);
         var departmentId = p["departmentId"].ToInt(-1);
         var sex = (SexKinds)p["sex"].ToInt(-1);

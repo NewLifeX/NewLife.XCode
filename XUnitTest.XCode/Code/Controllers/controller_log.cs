@@ -54,6 +54,12 @@ public class Log : ReadOnlyEntityController<Log>
     /// <returns></returns>
     protected override IEnumerable<Log> Search(Pager p)
     {
+        var id = p["id"].ToLong(-1);
+        if (id > 0)
+        {
+            var entity = Log.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var category = p["category"];
         var action = p["action"];
         var linkId = p["linkId"].ToLong(-1);

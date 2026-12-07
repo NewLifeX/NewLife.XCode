@@ -98,6 +98,7 @@ public class CubeBuilder : ClassBuilder
             /// <returns></returns>
             protected override IEnumerable<{EntityName}> Search(Pager p)
             {
+        {PrimaryKeySearch}
                 //var deviceId = p["deviceId"].ToInt(-1);
                 //var enable = p["enable"]?.ToBoolean();
         
@@ -302,6 +303,7 @@ public class CubeBuilder : ClassBuilder
         code = code.Replace("{EntityNamespace}", opt.Namespace);
         code = code.Replace("{ClassName}", ClassName);
         code = code.Replace("{EntityName}", Table.Name);
+        code = code.Replace("{PrimaryKeySearch}", BuildPrimaryKeySearch());
         code = code.Replace("{RootNamespace}", RootNamespace);
         code = code.Replace("{Name}", AreaName);
         code = code.Replace("{DisplayName}", Table.Description);
@@ -333,6 +335,50 @@ public class CubeBuilder : ClassBuilder
     #endregion
 
     #region 辅助
+    private String BuildPrimaryKeySearch()
+    {
+        var column = GetPrimaryKeyColumn();
+        if (column == null) return "";
+
+        var type = column.DataType == null ? null : Nullable.GetUnderlyingType(column.DataType) ?? column.DataType;
+        var name = column.CamelName();
+        var sb = Pool.StringBuilder.Get();
+        if (type == typeof(String))
+        {
+            sb.AppendLine($"        var {name} = p[\"{name}\"];");
+            sb.AppendLine($"        if (!{name}.IsNullOrEmpty())");
+        }
+        else
+        {
+            sb.AppendLine($"        var {name} = p[\"{name}\"].To{(type == typeof(Int64) ? "Long" : "Int")}(-1);");
+            sb.AppendLine($"        if ({name} > 0)");
+        }
+        sb.AppendLine("        {");
+        // 主键查询返回单行，数据权限由 FindByKey 内部的结果过滤完成
+        sb.AppendLine($"            var entity = {Table.Name}.FindByKey({name});");
+        sb.AppendLine("            if (entity != null) return [entity];");
+        sb.AppendLine("        }");
+        sb.AppendLine();
+        return sb.Return(true).TrimEnd();
+    }
+
+    /// <summary>获取可优先查询的单主键列，无主键、复合主键或不支持的类型时返回空</summary>
+    private IDataColumn GetPrimaryKeyColumn()
+    {
+        var keys = Table.PrimaryKeys;
+        if (keys == null || keys.Length != 1) return null;
+
+        var column = keys[0];
+        var type = column.DataType == null ? null : Nullable.GetUnderlyingType(column.DataType) ?? column.DataType;
+        if (!column.Properties["Type"].IsNullOrEmpty() || (type != typeof(String) && (type == null || !type.IsInt() || type.IsEnum)))
+        {
+            Log?.Warn("Unsupported type [{0} {1}]!", type, column.Name);
+            return null;
+        }
+
+        return column;
+    }
+
     /// <summary>构建搜索参数和枚举引用</summary>
     /// <remarks>该方法用于生成高级查询模板，并收集枚举类型的引用信息，以类型别名方式加入到using位置</remarks>
     /// <returns></returns>

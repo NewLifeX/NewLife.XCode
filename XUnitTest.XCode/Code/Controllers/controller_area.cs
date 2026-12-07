@@ -54,6 +54,12 @@ public class Area : EntityController<Area>
     /// <returns></returns>
     protected override IEnumerable<Area> Search(Pager p)
     {
+        var id = p["id"].ToInt(-1);
+        if (id > 0)
+        {
+            var entity = Area.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var parentId = p["parentId"].ToInt(-1);
         var pinYin = p["pinYin"];
         var jianPin = p["jianPin"];

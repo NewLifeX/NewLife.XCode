@@ -54,6 +54,12 @@ public class Department : EntityController<Department>
     /// <returns></returns>
     protected override IEnumerable<Department> Search(Pager p)
     {
+        var id = p["id"].ToInt(-1);
+        if (id > 0)
+        {
+            var entity = Department.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var tenantId = p["tenantId"].ToInt(-1);
         var parentId = p["parentId"].ToInt(-1);
         var managerId = p["managerId"].ToInt(-1);

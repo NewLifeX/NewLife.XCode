@@ -54,6 +54,12 @@ public class Tenant : EntityController<Tenant>
     /// <returns></returns>
     protected override IEnumerable<Tenant> Search(Pager p)
     {
+        var id = p["id"].ToInt(-1);
+        if (id > 0)
+        {
+            var entity = Tenant.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var code = p["code"];
         var type = (TenantTypes)p["type"].ToInt(-1);
         var managerId = p["managerId"].ToInt(-1);

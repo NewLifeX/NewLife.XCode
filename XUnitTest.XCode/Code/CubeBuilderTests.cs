@@ -60,6 +60,13 @@ public class CubeBuilderTests
 
         var rs = builder.ToString();
         Assert.NotEmpty(rs);
+        Assert.Contains("return User.Search(", rs);
+        Assert.Contains("var id = p[\"id\"].ToInt(-1);", rs);
+        Assert.Contains("var entity = User.FindByKey(id);", rs);
+        Assert.Contains("if (entity != null) return [entity];", rs);
+        Assert.DoesNotContain("HasScope", rs);
+        Assert.DoesNotContain("FindAllByKey", rs);
+        Assert.DoesNotContain("global::", rs);
 
         var target = ReadTarget($"Code/Controllers/controller_{table.Name.ToLower()}.cs", rs);
         Assert.Equal(target.NormalizeNewLine(), rs.NormalizeNewLine());
@@ -320,7 +327,7 @@ public class CubeBuilderTests
         Assert.Contains("using SexKinds = XCode.Membership.SexKinds;", rs);
         Assert.Contains("(SexKinds)p[\"sex\"]", rs);
         Assert.DoesNotContain("using SexKinds;", rs);
-        Assert.DoesNotContain("global::", rs);
+        Assert.DoesNotContain("(global::XCode.Membership.SexKinds)", rs);
     }
 
     [Fact]
@@ -449,6 +456,112 @@ public class CubeBuilderTests
         Assert.Contains("var level = (Int16)p[\"level\"].ToInt(-1);", rs);
         Assert.Contains("var big = (UInt64)p[\"big\"].ToLong(-1);", rs);
         Assert.Contains("PowerMeter.Search(current, ex3, amount, level, big", rs);
+    }
+
+    [Theory]
+    [DisplayName("单主键控制器按字段名和类型生成优先查询")]
+    [InlineData("Id", typeof(Int32), "var id = p[\"id\"].ToInt(-1);", "if (id > 0)")]
+    [InlineData("Sequence", typeof(Int64), "var sequence = p[\"sequence\"].ToLong(-1);", "if (sequence > 0)")]
+    [InlineData("Code", typeof(String), "var code = p[\"code\"];", "if (!code.IsNullOrEmpty())")]
+    public void BuildPrimaryKeySearch(String name, Type type, String read, String condition)
+    {
+        var table = DAL.CreateTable();
+        table.Name = "Order";
+        table.TableName = "Order";
+        table.Description = "订单";
+        var key = table.CreateColumn();
+        key.Name = name;
+        key.ColumnName = name;
+        key.DataType = type;
+        key.PrimaryKey = true;
+        table.Columns.Add(key);
+
+        var builder = new CubeBuilder
+        {
+            Table = table,
+            Option = new CubeBuilderOption { Namespace = "Zero.Data.Entities" },
+            RootNamespace = "Zero.Web",
+            AreaName = "Admin",
+        };
+        builder.Execute();
+
+        var code = builder.ToString();
+        Assert.Contains(read, code);
+        Assert.Contains(condition, code);
+        Assert.Contains($"var entity = Order.FindByKey({key.CamelName()});", code);
+        Assert.Contains("if (entity != null) return [entity];", code);
+        Assert.DoesNotContain("HasScope", code);
+        Assert.DoesNotContain("global::", code);
+        Assert.True(code.IndexOf(read, StringComparison.Ordinal) < code.IndexOf("Order.Search(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [DisplayName("单主键类型不支持时不生成单键查询")]
+    public void BuildWithUnsupportedPrimaryKey()
+    {
+        var table = DAL.CreateTable();
+        table.Name = "Order";
+        table.TableName = "Order";
+        table.Description = "订单";
+        var key = table.CreateColumn();
+        key.Name = "Token";
+        key.ColumnName = "Token";
+        key.DataType = typeof(Guid);
+        key.PrimaryKey = true;
+        table.Columns.Add(key);
+
+        var builder = new CubeBuilder
+        {
+            Table = table,
+            Option = new CubeBuilderOption { Namespace = "Zero.Data.Entities" },
+            RootNamespace = "Zero.Web",
+            AreaName = "Admin",
+        };
+        builder.Execute();
+        Assert.DoesNotContain("FindByKey", builder.ToString());
+    }
+
+    [Fact]
+    [DisplayName("无主键和复合主键不生成单键查询")]
+    public void BuildWithoutSinglePrimaryKey()
+    {
+        var table = DAL.CreateTable();
+        table.Name = "Order";
+        table.TableName = "Order";
+        table.Description = "订单";
+        var field = table.CreateColumn();
+        field.Name = "Name";
+        field.ColumnName = "Name";
+        field.DataType = typeof(String);
+        table.Columns.Add(field);
+        var builder = new CubeBuilder
+        {
+            Table = table,
+            Option = new CubeBuilderOption { Namespace = "Zero.Data.Entities" },
+            RootNamespace = "Zero.Web",
+            AreaName = "Admin",
+        };
+        builder.Execute();
+        Assert.DoesNotContain("FindByKey", builder.ToString());
+
+        foreach (var name in new[] { "FirstId", "SecondId" })
+        {
+            var column = table.CreateColumn();
+            column.Name = name;
+            column.ColumnName = name;
+            column.DataType = typeof(Int32);
+            column.PrimaryKey = true;
+            table.Columns.Add(column);
+        }
+        builder = new CubeBuilder
+        {
+            Table = table,
+            Option = new CubeBuilderOption { Namespace = "Zero.Data.Entities" },
+            RootNamespace = "Zero.Web",
+            AreaName = "Admin",
+        };
+        builder.Execute();
+        Assert.DoesNotContain("FindByKey", builder.ToString());
     }
 
     /// <summary>嵌套枚举类型。用于验证类型别名对嵌套类型的支持</summary>

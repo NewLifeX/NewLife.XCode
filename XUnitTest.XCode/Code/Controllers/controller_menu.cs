@@ -55,6 +55,12 @@ public class Menu : EntityController<Menu>
     /// <returns></returns>
     protected override IEnumerable<Menu> Search(Pager p)
     {
+        var id = p["id"].ToInt(-1);
+        if (id > 0)
+        {
+            var entity = Menu.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var parentId = p["parentId"].ToInt(-1);
         var type = (MenuTypes)p["type"].ToInt(-1);
         var visible = p["visible"]?.ToBoolean();

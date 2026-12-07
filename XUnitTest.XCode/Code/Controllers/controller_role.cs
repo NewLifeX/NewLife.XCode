@@ -55,6 +55,12 @@ public class Role : EntityController<Role>
     /// <returns></returns>
     protected override IEnumerable<Role> Search(Pager p)
     {
+        var id = p["id"].ToInt(-1);
+        if (id > 0)
+        {
+            var entity = Role.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var tenantId = p["tenantId"].ToInt(-1);
         var type = (RoleTypes)p["type"].ToInt(-1);
         var isSystem = p["isSystem"]?.ToBoolean();

@@ -107,6 +107,8 @@ XCode 的代码生成由 `XCodeTool` 驱动，核心生成器在 `XCode.Code` �
 - `CustomBuilder`：可额外生成 `.CusBiz.cs`（仅首次）
 - `CubeBuilder`：生成区域类与控制器模板；搜索参数中的枚举类型自动生成 using 命名空间并使用 global:: 前缀，Double/Single 字段生成 ToDouble 解析
 
+控制器针对整数、Int64 雪花或字符串类型的单主键生成优先查询：整数用 `p["id"].ToInt(-1)`、雪花用 `ToLong(-1)`、字符串用 `IsNullOrEmpty` 判断；命中后调用 `FindByKey(key)` 并返回单元素数组。`FindByKey` 按主键做唯一查询，并在结果上执行数据权限过滤（租户/数据范围），无需在控制器里拼表达式。无主键、复合主键或不支持的主键类型（如 GUID）不生成该查询。已存在的控制器不会被覆盖，需按需手动迁移。
+
 `CustomBuilder` 适合沉淀“永不覆盖”的业务代码骨架。
 
 ## 8）推荐团队工作流

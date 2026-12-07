@@ -54,6 +54,12 @@ public class Parameter : EntityController<Parameter>
     /// <returns></returns>
     protected override IEnumerable<Parameter> Search(Pager p)
     {
+        var id = p["id"].ToInt(-1);
+        if (id > 0)
+        {
+            var entity = Parameter.FindByKey(id);
+            if (entity != null) return [entity];
+        }
         var userId = p["userId"].ToInt(-1);
         var category = p["category"];
         var kind = (ParameterKinds)p["kind"].ToInt(-1);

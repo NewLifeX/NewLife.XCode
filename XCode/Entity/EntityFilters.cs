@@ -378,12 +378,11 @@ public class EntityFilters(Type? entityType)
 
     /// <summary>创建实体对象时执行过滤器</summary>
     /// <param name="entity">实体对象</param>
-    /// <param name="forEdit">是否用于编辑</param>
+    /// <param name="forEdit">是否为新增/编辑表单而创建。false 表示原始创建，不执行创建过滤器</param>
     /// <remarks>由 <see cref="Entity{TEntity}.CreateInstance(Boolean)"/> 调用；旧 Create 钩子在适配器内部执行，用于租户/用户字段预填充</remarks>
     public void CreateFilter(IEntity entity, Boolean forEdit)
     {
-        if (entity == null) return;
-        if (!HasFiltersFor(entity.GetType())) return;
+        if (entity == null || !forEdit) return;
 
         var factory = entity.GetType().AsFactory();
         var context = new EntityContext();

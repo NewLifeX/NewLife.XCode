@@ -3,6 +3,7 @@ using System.ComponentModel;
 using NewLife;
 using NewLife.Log;
 using NewLife.Security;
+using XCode;
 using XCode.Membership;
 using Xunit;
 
@@ -186,6 +187,32 @@ public class UserTests
             user.Delete();
             roleB.Delete();
             roleA.Delete();
+        }
+    }
+
+    [Fact]
+    [DisplayName("数据加载不执行创建预填且实体保持干净")]
+    public void LoadData_WithDataScope_KeepsEntityClean()
+    {
+        var user = new User { Name = Rand.NextString(16) };
+        user.Insert();
+
+        DataScopeContext.Current = new DataScopeContext { UserId = 2, DepartmentId = 8, DataScope = DataScopes.全部 };
+        try
+        {
+            // 直接走 LoadData，绕过缓存，验证物化过程不会执行创建过滤器
+            var list = User.LoadData(User.Meta.Session.Query($"Select * From User Where Id={user.Id}"));
+
+            Assert.Single(list);
+            var loaded = list[0];
+            Assert.False(((IEntity)loaded).HasDirty);
+            Assert.Empty(((IEntity)loaded).Dirtys.GetDictionary());
+            Assert.Equal(0, loaded.DepartmentId);
+        }
+        finally
+        {
+            DataScopeContext.Current = null;
+            user.Delete();
         }
     }
 }

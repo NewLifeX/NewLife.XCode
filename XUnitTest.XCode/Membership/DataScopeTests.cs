@@ -34,6 +34,7 @@ public class DataScopeTests : IDisposable
         // 清理上下文
         DataScopeContext.Current = null;
         DataScopeContext.ClearCache();
+        DataScopeTestEntity.Meta.Filters.Items = [];
     }
 
     #region DataScopeContext 静态属性测试
@@ -1106,6 +1107,30 @@ public class DataScopeTests : IDisposable
         Assert.Equal("DepartmentId", deptField.Name);
         Assert.Null(tenantField);
     }
+
+    [Fact]
+    [DisplayName("Create(true)按上下文预填非主键字段")]
+    public void Create_ForEdit_Prefills()
+    {
+        // Arrange
+        DataScopeContext.Current = new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 };
+        DataScopeTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
+
+        try
+        {
+            // Act
+            var entity = (DataScopeTestEntity)DataScopeTestEntity.Meta.Factory.Create(true);
+
+            // Assert
+            Assert.Equal(100, entity.UserId);
+            Assert.Equal(200, entity.DepartmentId);
+        }
+        finally
+        {
+            DataScopeTestEntity.Meta.Filters.Items = [];
+        }
+    }
+
     #endregion
 
     #region DataScopes 枚举测试

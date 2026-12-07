@@ -103,7 +103,7 @@ EntityFilters.Global.Add<DataScopeFilter>();
 
 | 操作 | 是否覆盖 | 说明 |
 |------|:--------:|------|
-| 实体对象创建 (`CreateInstance`) | ✅ | 执行 `DataMethod.Create`，租户/数据权限过滤器补齐空字段 |
+| 实体对象创建 (`CreateInstance(forEdit:true)`) | ✅ | 执行 `DataMethod.Create`，租户/数据权限过滤器补齐非主键的空字段；`forEdit=false` 的原始创建不执行 |
 | `entity.Insert/Update/Delete/Save` | ✅ | 包含 Valid、雪花Id、分库分表、缓存更新全过程 |
 | `InsertAsync/UpdateAsync/DeleteAsync` | ✅ | 异步同样执行同步过滤器 |
 | `list.Insert/Update/Delete/Save/Upsert` | ✅ | 每批触发一次，上下文提供 `Entities` |
@@ -285,7 +285,7 @@ EntityInterceptors.Global.Add<TenantInterceptor>();
 
 - 违规统一抛 `XCodeException`，不再返回 `false` 或静默放行。
 - 静态条件写（`Update(setClause, whereClause)`、`Delete(whereClause)`、`Delete(Expression)`）会把 where 交给过滤器追加租户/数据权限条件；`Insert` 和按属性名/值的重载直接执行。
-- 新增 `DataMethod.Create`：`CreateInstance` 时执行过滤器，租户/数据权限过滤器会补齐空的租户、用户、部门字段。
+- 新增 `DataMethod.Create`：仅 `CreateInstance(forEdit:true)` 时执行，租户/数据权限过滤器补齐非主键的空字段；`forEdit=false` 的原始创建（查库物化、克隆、反序列化）不执行，加载完成后由 `OnLoadData` 清空 `Dirtys`。预填跳过主键与自增字段，避免把当前登录用户的主键写入新实体。
 - `EntityContext` 改为每次操作独立创建，移除 `Current/Use` 环境上下文，以及 `Depth/Handled/StartRowIndex/MaximumRows`；`Items` 实现 `IExtend`，过滤器间可用索引器共享数据。
 - 批量操作不再定义 `BatchInsert` 等独立 `Action`，统一使用 `Insert/Update/Delete/Upsert/Replace`，通过 `Entities` 非 null 区分；`Save` 归入 `Upsert`。
 - `Update`（含批量）对没有脏字段的实体跳过校验，与旧拦截器一致。

@@ -44,7 +44,7 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     /// 可以重写改方法以实现实体对象的一些初始化工作。
     /// 切记，写为实例方法仅仅是为了方便重载，所要返回的实例绝对不会是当前实例。
     /// </remarks>
-    /// <param name="forEdit">是否为了编辑而创建，如果是，可以再次做一些相关的初始化工作</param>
+    /// <param name="forEdit">是否为新增/编辑表单而创建。true 时执行创建过滤器以预填上下文默认值；false 时纯实例化，用于数据加载、克隆和反序列化</param>
     /// <returns></returns>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected virtual TEntity CreateInstance(Boolean forEdit = false)
@@ -54,7 +54,8 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
         // Activator.CreateInstance()有缓存功能，而泛型的那个没有
         //return Activator.CreateInstance(typeof(TEntity)) as TEntity;
         //var entity = typeof(TEntity).CreateInstance() as TEntity;
-        Meta.Filters.CreateFilter(entity, forEdit);
+        // 只有表单创建才读取上下文执行预填；查询物化、克隆、反序列化等原始创建必须保持干净
+        if (forEdit) Meta.Filters.CreateFilter(entity, true);
 
         return entity;
     }
@@ -139,6 +140,8 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
         foreach (var entity in list)
         {
             entity.OnLoad();
+            // 从数据库加载完成的实体不应携带任何脏字段，避免创建阶段的预填/初始化污染后续更新
+            ((IEntity)entity).Dirtys.Clear();
         }
     }
 
@@ -2234,6 +2237,9 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
                 this[item.Key] = item.Value;
             }
         }
+
+        // 不设置脏数据时，克隆对象必须保持干净，避免创建阶段的预填/初始化残留
+        if (!setDirty) obj.Dirtys.Clear();
 
         return obj;
     }

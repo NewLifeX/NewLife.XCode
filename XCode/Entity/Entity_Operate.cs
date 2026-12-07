@@ -95,7 +95,7 @@ public partial class Entity<TEntity>
 
         #region 创建实体、填充数据
         /// <summary>创建一个实体对象</summary>
-        /// <param name="forEdit">是否为了编辑而创建，如果是，可以再次做一些相关的初始化工作</param>
+        /// <param name="forEdit">是否为新增/编辑表单而创建。true 时执行创建过滤器以预填上下文默认值；false 时纯实例化，用于数据加载、克隆和反序列化</param>
         /// <returns></returns>
         public virtual IEntity Create(Boolean forEdit = false) => (Default as TEntity)!.CreateInstance(forEdit);
 

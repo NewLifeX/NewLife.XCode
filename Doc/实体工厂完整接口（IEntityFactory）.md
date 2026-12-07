@@ -27,8 +27,11 @@
 ## 2. 创建实体
 
 ```csharp
-// forEdit=true 时会执行额外初始化（如填充默认时间、关联字段）
+// forEdit=true：新增/编辑表单创建，执行创建过滤器并预填上下文默认值（跳过主键/自增字段）
 IEntity entity = factory.Create(forEdit: true);
+
+// forEdit=false（默认）：原始创建，不执行创建过滤器；用于数据加载、克隆、反序列化
+IEntity raw = factory.Create();
 
 // 从 DataSet 批量加载
 IList<IEntity> list = factory.LoadData(ds);
@@ -44,7 +47,7 @@ IList<IEntity> list = factory.LoadData(ds);
 factory.Find("Name", "Alice")        // 按属性名+值
 factory.Find(new Expression(...))    // 按表达式
 factory.FindByKey(42)                // 按主键
-factory.FindByKeyForEdit(42)         // 按主键，for edit（含额外初始化）
+factory.FindByKeyForEdit(42)         // 按主键查库；key 为空/0 时返回 Create(true) 的空实体，供新增表单预填
 ```
 
 ### 3.2 按批量/分页查

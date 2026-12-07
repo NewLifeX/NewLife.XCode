@@ -43,7 +43,7 @@ LogProvider.Provider.WriteLog("修改", this);
 ```
 
 - **"添加"/"删除"**：记录所有非空、非零字段
-- **"修改"**：对比 `Dirtys`（脏数据字典，记录旧值）和当前值，输出 `字段=旧值 -> 新值`
+- **"修改"**：对比 `Dirtys`（脏数据字典，记录旧值）和当前值，输出 `字段=旧值 -> 新值`；旧值等于新值的脏字段会被跳过，避免残留脏标记产生 `0 -> 0` 之类的假变更
 - **凭据字段**（`SensitiveDataMasker.IsSensitiveName`，如 `Password`/`AppSecret`/`AccessToken`）以及显式 `ItemType=password` 的只写字段：按脱敏模式掩码，完全模式下记录为 `***`
 
 ### 2.4 备注文本脱敏

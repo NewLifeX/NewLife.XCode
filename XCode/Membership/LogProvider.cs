@@ -221,6 +221,9 @@ public class LogProvider
 
                     var v2 = entity[fi.Name];
 
+                    // 脏标记可能与实际值不一致（如加载阶段被误标），旧值等于新值时不必记录
+                    if (EntityBase.CheckEqual(v1, v2)) continue;
+
                     // 日志里面不要出现密码、密钥与令牌
                     if (SensitiveDataMasker.IsSensitiveField(fi))
                     {

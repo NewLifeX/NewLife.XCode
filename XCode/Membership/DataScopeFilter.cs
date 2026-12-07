@@ -33,8 +33,20 @@ public class DataScopeFilter : EntityFilter
         // 创建实体对象时只补齐空用户/部门，不做校验；数据加载阶段可能带入他人的原始行
         if (context.Action == DataMethod.Create)
         {
-            if (context.Entity is IUserScope user0 && user0.UserId <= 0) user0.UserId = ctx.UserId;
-            if (context.Entity is IDepartmentScope dept0 && dept0.DepartmentId <= 0) dept0.DepartmentId = ctx.DepartmentId;
+            // 只有表单创建才预填；原始创建（物化/克隆/反序列化）不读取上下文
+            if (!context.ForEdit) return;
+
+            // 主键/自增字段不能预填，避免把当前登录用户的主键写进新建实体
+            if (context.Entity is IUserScope user0 && user0.UserId <= 0)
+            {
+                var fi = (context.Entity as IDataScopeFieldProvider)?.GetUserField() ?? context.Factory?.Table.FindByName(nameof(IUserScope.UserId));
+                if (fi == null || (!fi.PrimaryKey && !fi.IsIdentity)) user0.UserId = ctx.UserId;
+            }
+            if (context.Entity is IDepartmentScope dept0 && dept0.DepartmentId <= 0)
+            {
+                var fi = (context.Entity as IDataScopeFieldProvider)?.GetDepartmentField() ?? context.Factory?.Table.FindByName(nameof(IDepartmentScope.DepartmentId));
+                if (fi == null || (!fi.PrimaryKey && !fi.IsIdentity)) dept0.DepartmentId = ctx.DepartmentId;
+            }
             return;
         }
 
@@ -157,7 +169,11 @@ public class DataScopeFilter : EntityFilter
         if (entity is IUserScope user)
         {
             if (user.UserId <= 0)
-                user.UserId = ctx.UserId;
+            {
+                // 主键/自增字段不能预填，避免把当前登录用户的主键写进新建实体
+                var fi = (entity as IDataScopeFieldProvider)?.GetUserField() ?? context.Factory?.Table.FindByName(nameof(IUserScope.UserId));
+                if (fi == null || (!fi.PrimaryKey && !fi.IsIdentity)) user.UserId = ctx.UserId;
+            }
             else if (!DataScopeHelper.CanAccess(user, ctx))
             {
                 context.Abort(new XCodeException(L.T("No permission to create data for user [{0}].", user.UserId)));
@@ -169,7 +185,11 @@ public class DataScopeFilter : EntityFilter
         if (entity is IDepartmentScope dept)
         {
             if (dept.DepartmentId <= 0)
-                dept.DepartmentId = ctx.DepartmentId;
+            {
+                // 主键/自增字段不能预填，避免把当前登录用户的部门写进新建实体主键
+                var fi = (entity as IDataScopeFieldProvider)?.GetDepartmentField() ?? context.Factory?.Table.FindByName(nameof(IDepartmentScope.DepartmentId));
+                if (fi == null || (!fi.PrimaryKey && !fi.IsIdentity)) dept.DepartmentId = ctx.DepartmentId;
+            }
             else if (ctx.AccessibleDepartmentIds != null && !ctx.AccessibleDepartmentIds.Contains(dept.DepartmentId))
             {
                 context.Abort(new XCodeException(L.T("No permission to create data under department [{0}].", dept.DepartmentId)));

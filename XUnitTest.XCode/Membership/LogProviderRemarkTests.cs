@@ -65,6 +65,23 @@ public class LogProviderRemarkTests
         }
     }
 
+    [Fact(DisplayName = "修改日志跳过脏标记中未实际变化的字段")]
+    public void Remark_SkipsDirtyFieldWithSameValue()
+    {
+        var user = new User { Id = 2 };
+        var dirty = ((IEntity)user).Dirtys;
+        dirty.Add(nameof(User.DisplayName), "旧");
+        user.DisplayName = "新";
+        // 模拟历史脏标记残留：部门旧值与当前值相同
+        dirty.Add(nameof(User.DepartmentId), 0);
+
+        var provider = new TestLogProvider();
+        var remark = provider.BuildRemark("修改", user);
+
+        Assert.Contains("旧 -> 新", remark);
+        Assert.DoesNotContain("0 -> 0", remark);
+    }
+
     [Fact(DisplayName = "日志关联编号支持 Id= 前缀与多字段备注")]
     public void CreateLog_ParsesLinkId()
     {

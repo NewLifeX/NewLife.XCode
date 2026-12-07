@@ -1109,6 +1109,30 @@ public class DataScopeTests : IDisposable
     }
 
     [Fact]
+    [DisplayName("Create(false)不执行创建过滤器")]
+    public void Create_WithoutForEdit_DoesNotPrefill()
+    {
+        // Arrange
+        DataScopeContext.Current = new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 };
+        DataScopeTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
+
+        try
+        {
+            // Act
+            var entity = (DataScopeTestEntity)DataScopeTestEntity.Meta.Factory.Create(false);
+
+            // Assert
+            Assert.Equal(0, entity.UserId);
+            Assert.Equal(0, entity.DepartmentId);
+            Assert.False(((IEntity)entity).HasDirty);
+        }
+        finally
+        {
+            DataScopeTestEntity.Meta.Filters.Items = [];
+        }
+    }
+
+    [Fact]
     [DisplayName("Create(true)按上下文预填非主键字段")]
     public void Create_ForEdit_Prefills()
     {

@@ -795,6 +795,7 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     /// <param name="key">唯一主键的值</param>
     /// <param name="selects">查询列，默认null表示所有字段</param>
     /// <returns></returns>
+    /// <remarks>按主键做唯一查询，并在结果上执行数据权限过滤，无权查看时返回空</remarks>
     public static TEntity? FindByKey(Object key, String? selects)
     {
         var field = Meta.Unique ?? throw new ArgumentNullException(nameof(Meta.Unique), L.T("FindByKey requires [{0}] to have a unique key.", typeof(TEntity).FullName));
@@ -806,7 +807,7 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
         // 唯一键为自增且参数小于等于0时，返回空
         if (Helper.IsNullKey(key, field.Type)) return null;
 
-        if (Meta.InShard) return Find(field.Name, key);
+        if (Meta.InShard) return FindUnique(field.Equal(key), selects);
 
         // 自动分库分表
         if (model == null)
@@ -817,7 +818,7 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
         using var split = Meta.CreateShard(model);
 
         // 此外，一律返回 查找值，即使可能是空。而绝不能在找不到数据的情况下给它返回空，因为可能是找不到数据而已，而返回新实例会导致前端以为这里是新增数据
-        return Find(field.Name, key);
+        return FindUnique(field.Equal(key), selects);
     }
 
     /// <summary>根据主键查找单个实体</summary>

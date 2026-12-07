@@ -383,6 +383,7 @@ public class EntityFilters(Type? entityType)
     public void CreateFilter(IEntity entity, Boolean forEdit)
     {
         if (entity == null || !forEdit) return;
+        if (!HasFiltersFor(entity.GetType())) return;
 
         var factory = entity.GetType().AsFactory();
         var context = new EntityContext();

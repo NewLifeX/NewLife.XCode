@@ -191,6 +191,24 @@ public class UserTests
     }
 
     [Fact]
+    [DisplayName("表单创建用户时跳过主键预填")]
+    public void CreateForEdit_SkipsPrimaryKeyPrefill()
+    {
+        DataScopeContext.Current = new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 };
+        try
+        {
+            var user = (User)User.Meta.Factory.Create(true);
+
+            Assert.Equal(0, user.Id);
+            Assert.Equal(200, user.DepartmentId);
+        }
+        finally
+        {
+            DataScopeContext.Current = null;
+        }
+    }
+
+    [Fact]
     [DisplayName("数据加载不执行创建预填且实体保持干净")]
     public void LoadData_WithDataScope_KeepsEntityClean()
     {

@@ -480,6 +480,7 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 - [XCode user manual](Doc/XCode使用手册.md): end-to-end usage walkthrough
 - [Architecture design](Doc/架构设计.md): layering, components and key design decisions
 - [Database support matrix](Doc/数据库支持矩阵.md): supported engines, ADO.NET drivers, capability boundaries
+- [NativeAOT compatibility](Doc/AOT兼容性分析.md): verified scenarios, known boundaries and the downstream integration guide (manual `DbProviderFactory` registration)
 - [Multi-language localization](Doc/多语言本地化.md): message model, language tables and runtime overrides
 - Online documentation: https://newlifex.com/xcode
 - [ChangeLog.md](ChangeLog.md): version history

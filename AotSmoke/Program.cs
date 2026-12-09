@@ -1,4 +1,4 @@
-// XCode NativeAOT 冒烟：17 场景逐项 PASS/FAIL，任一失败以非 0 退出码结束。
+// XCode NativeAOT 冒烟：18 场景逐项 PASS/FAIL，任一失败以非 0 退出码结束。
 // 同一工程双跑对照：JIT（dotnet run -c Release）与 NativeAOT（dotnet publish -c Release -r <rid> 后运行产物）。
 // 由 .github/workflows/aot.yml 的 analyzer/aot job 自动执行（win-x64/linux-x64/linux-arm64 原生发布运行，linux-la64 QEMU JIT）。
 // 背景与实测结论见 Doc/AOT兼容性分析.md。
@@ -357,8 +357,103 @@ Run("17.MySQL 官方 MySql.Data 连接器", () =>
     return columns >= 2;
 });
 
+// 18. 手工注册驱动工厂（DbFactory.RegisterFactory：绕过驱动自动加载与反射，AOT 下推荐的接入方式）
+Run("18.手工注册驱动工厂 RegisterFactory", () =>
+{
+    // 注册后由 DbBase.GetFactory 优先命中，不再走 DriverLoader/反射路径
+    DbFactory.RegisterFactory(DatabaseType.SQLite, Microsoft.Data.Sqlite.SqliteFactory.Instance);
+
+    var file = Path.Combine(Path.GetTempPath(), "aot-registry-" + Guid.NewGuid().ToString("N")[..6] + ".db");
+    DAL.AddConnStr("aot_registry", $"Data Source={file}", null, "SQLite");
+
+    var dal = DAL.Create("aot_registry");
+    var factory = dal.Db.Factory;
+    var ok0 = factory is Microsoft.Data.Sqlite.SqliteFactory;
+    Console.WriteLine($"    (factory={factory?.GetType().FullName})");
+
+    dal.Execute("Create Table smoke_registry_user (ID Integer Primary Key, Name Varchar(50))");
+
+    var e = new SmokeRegistryUser { Name = "registry" };
+    var ok1 = e.Insert() > 0 && e.ID > 0;
+
+    var q = SmokeRegistryUser.FindByKey(e.ID);
+    var ok2 = q != null && q.Name == "registry";
+
+    q!.Name = "registry2";
+    var ok3 = q.Update() > 0;
+
+    var list = SmokeRegistryUser.FindAll(SmokeRegistryUser._.Name == "registry2");
+    var ok4 = list.Count == 1;
+
+    var ok5 = q.Delete() > 0;
+
+    // 注销后回退到默认加载逻辑
+    var ok6 = DbFactory.UnregisterFactory(DatabaseType.SQLite);
+
+    Console.WriteLine($"    (registered={ok0} insert={ok1} find={ok2} update={ok3} query={ok4} delete={ok5} unregister={ok6})");
+    return ok0 && ok1 && ok2 && ok3 && ok4 && ok5 && ok6;
+});
+
 Console.WriteLine(failures.Count == 0 ? "全部通过" : $"失败 {failures.Count}：{String.Join("、", failures)}");
 return failures.Count == 0 ? 0 : 1;
+
+/// <summary>手工注册工厂冒烟实体（与 SmokeUser 同构，绑定独立 SQLite 连接）</summary>
+[Serializable]
+[DataObject]
+[Description("注册工厂冒烟用户")]
+[BindTable("smoke_registry_user", Description = "注册工厂冒烟用户", ConnName = "aot_registry")]
+public class SmokeRegistryUser : Entity<SmokeRegistryUser>
+{
+    private Int32 _ID;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+
+    private String? _Name;
+    /// <summary>名称</summary>
+    [DisplayName("名称")]
+    [Description("名称")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("Name", "名称", "", Master = true)]
+    public String? Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
+
+    /// <summary>获取/设置 字段值</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public override Object? this[String name]
+    {
+        get => name switch
+        {
+            "ID" => _ID,
+            "Name" => _Name,
+            _ => base[name]
+        };
+        set
+        {
+            switch (name)
+            {
+                case "ID": _ID = value.ToInt(); break;
+                case "Name": _Name = Convert.ToString(value); break;
+                default: base[name] = value; break;
+            }
+        }
+    }
+
+    /// <summary>取得注册工厂冒烟用户字段信息的快捷方式</summary>
+    public partial class _
+    {
+        /// <summary>编号</summary>
+        public static readonly Field ID = FindByName("ID");
+
+        /// <summary>名称</summary>
+        public static readonly Field Name = FindByName("Name");
+
+        static Field FindByName(String name) => Meta.Table.FindByName(name)!;
+    }
+}
 
 /// <summary>冒烟实体（手写最小生成代码形态，字段/索引器/字段快捷方式与 xcode 生成代码一致）</summary>
 [Serializable]

@@ -8,6 +8,8 @@ using Xunit;
 namespace XUnitTest.XCode.DataAccessLayer;
 
 /// <summary>驱动 NuGet 包索引测试。驱动缺失时的异常提示必须给出正确的包名</summary>
+// 与其它数据层用例同集合串行执行：会读写进程级工厂注册表，避免与并行用例互相干扰
+[Collection("Database")]
 public class DriverPackagesTests
 {
     [Theory]

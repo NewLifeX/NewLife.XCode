@@ -1,4 +1,6 @@
-﻿using NewLife;
+﻿using System.Collections.Concurrent;
+using System.Data.Common;
+using NewLife;
 using NewLife.Collections;
 using NewLife.Reflection;
 
@@ -87,6 +89,37 @@ public static class DbFactory
     internal static IDatabase? GetDefault(Type dbType) => _dbs.Values.FirstOrDefault(e => e.GetType() == dbType);
 
     internal static IDatabase? GetDefault(DatabaseType dbType) => _dbs[dbType];
+    #endregion
+
+    #region 工厂注册
+    private static readonly ConcurrentDictionary<DatabaseType, DbProviderFactory> _factoryRegistry = [];
+
+    /// <summary>注册数据库驱动工厂。注册后优先于驱动自动加载与反射，适合 NativeAOT/裁剪场景</summary>
+    /// <remarks>
+    /// NativeAOT 下无法反射创建驱动工厂，可由应用在启动时手工注册：
+    /// <code>
+    /// DbFactory.RegisterFactory(DatabaseType.SQLite, Microsoft.Data.Sqlite.SqliteFactory.Instance);
+    /// DbFactory.RegisterFactory(DatabaseType.PostgreSQL, Npgsql.NpgsqlFactory.Instance);
+    /// </code>
+    /// </remarks>
+    /// <param name="dbType">数据库类型</param>
+    /// <param name="factory">提供者工厂实例</param>
+    public static void RegisterFactory(DatabaseType dbType, DbProviderFactory factory)
+    {
+        if (factory == null) throw new ArgumentNullException(nameof(factory));
+
+        _factoryRegistry[dbType] = factory;
+    }
+
+    /// <summary>注销数据库驱动工厂</summary>
+    /// <param name="dbType">数据库类型</param>
+    /// <returns>是否注销成功</returns>
+    public static Boolean UnregisterFactory(DatabaseType dbType) => _factoryRegistry.TryRemove(dbType, out _);
+
+    /// <summary>获取已注册的数据库驱动工厂</summary>
+    /// <param name="dbType">数据库类型</param>
+    /// <returns>提供者工厂；未注册时返回 null</returns>
+    public static DbProviderFactory? GetRegisteredFactory(DatabaseType dbType) => _factoryRegistry.TryGetValue(dbType, out var factory) ? factory : null;
     #endregion
 
     #region 方法

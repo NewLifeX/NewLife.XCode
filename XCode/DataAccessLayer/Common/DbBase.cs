@@ -114,6 +114,20 @@ public abstract class DbBase : DisposeBase, IDatabase, IDbDialect
         var type = GetType();
         if (_factories.TryGetValue(type, out var factory)) return factory;
 
+        // 应用注册的驱动工厂优先，避免在 AOT/裁剪下反射创建驱动工厂
+        if (DbFactory.GetRegisteredFactory(Type) is { } registered)
+        {
+            lock (_factories)
+            {
+                if (_factories.TryGetValue(type, out var factory2)) return factory2;
+
+                if (registered is ITracerFeature tf0) tf0.Tracer = DAL.GlobalTracer;
+                _factories.Add(type, registered);
+
+                return registered;
+            }
+        }
+
         // 只读缓存不能标记为已初始化，否则后续真正创建工厂时会被 _inited 拦截
         if (!create) return null;
 

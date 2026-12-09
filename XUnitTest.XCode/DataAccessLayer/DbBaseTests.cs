@@ -7,6 +7,8 @@ using Xunit;
 
 namespace XUnitTest.XCode.DataAccessLayer;
 
+// 与其它数据层用例同集合串行执行：工厂注册会写入进程级注册表，避免与并行用例互相干扰
+[Collection("Database")]
 public class DbBaseTests
 {
     static DbBaseTests()
@@ -74,6 +76,59 @@ public class DbBaseTests
         public DbProviderFactory? ReadFactory() => GetFactory(false);
 
         protected override DbProviderFactory? CreateFactory() => SqliteFactory.Instance;
+
+        protected override IDbSession OnCreateSession() => throw new NotSupportedException();
+
+        protected override IMetaData OnCreateMetaData() => throw new NotSupportedException();
+
+        public override String PageSplit(String sql, Int64 startRowIndex, Int64 maximumRows, String? keyColumn) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    [System.ComponentModel.Description("注册的驱动工厂优先于反射创建，未注册时返回 null")]
+    public void RegisterFactory_PrecedesCreateFactory()
+    {
+        // 使用进程内工厂缓存为空的 SQLite 数据库实例；注册后 GetFactory 应优先命中注册实例而不是 CreateFactory
+        var dbType = DatabaseType.SQLite;
+        Assert.False(DbFactory.UnregisterFactory(dbType));
+        Assert.Null(DbFactory.GetRegisteredFactory(dbType));
+
+        var db = new RegistryProbeDatabase();
+        Assert.NotSame(SqliteFactory.Instance, db.ReadFactory());
+
+        try
+        {
+            DbFactory.RegisterFactory(dbType, SqliteFactory.Instance);
+            Assert.Same(SqliteFactory.Instance, DbFactory.GetRegisteredFactory(dbType));
+
+            // 新建实例直接命中注册实例，CreateFactory 不会再被调用
+            var db2 = new RegistryProbeDatabase();
+            Assert.Same(SqliteFactory.Instance, db2.ReadFactory());
+            Assert.False(db2.Created);
+        }
+        finally
+        {
+            DbFactory.UnregisterFactory(dbType);
+        }
+
+        Assert.Null(DbFactory.GetRegisteredFactory(dbType));
+    }
+
+    /// <summary>工厂注册探针：CreateFactory 返回 SQLite 工厂并记录是否被调用</summary>
+    private sealed class RegistryProbeDatabase : DbBase
+    {
+        public override DatabaseType Type => DatabaseType.SQLite;
+
+        /// <summary>CreateFactory 是否被调用</summary>
+        public Boolean Created { get; private set; }
+
+        public DbProviderFactory? ReadFactory() => GetFactory(false);
+
+        protected override DbProviderFactory? CreateFactory()
+        {
+            Created = true;
+            return SqliteFactory.Instance;
+        }
 
         protected override IDbSession OnCreateSession() => throw new NotSupportedException();
 

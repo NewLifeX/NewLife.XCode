@@ -146,6 +146,10 @@ public class SQLiteTests
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
+        // 其它用例可能仍把 Role/Area 指向它们的库（同集合串行，但用例异常退出时会残留），先复位到临时库
+        Role.Meta.ConnName = null;
+        Area.Meta.ConnName = null;
+
         // 每次使用唯一文件名，避免上次运行残留的连接池句柄影响
         var db = $"Data\\Membership_Test_{Rand.NextString(6)}.db";
         var dbf = db.GetFullPath();
@@ -155,34 +159,45 @@ public class SQLiteTests
 
         Role.Meta.ConnName = "SQLite_Select";
         Area.Meta.ConnName = "SQLite_Select";
-
-        Role.Meta.Session.InitData();
-
-        var count = Role.Meta.Count;
-        Assert.True(count > 0);
-
-        var list = Role.FindAll();
-        Assert.Equal(4, list.Count);
-
-        var list2 = Role.FindAll(Role._.Name == "管理员");
-        Assert.Single(list2);
-
-        var list3 = Role.Search("用户", null);
-        Assert.Equal(2, list3.Count);
-
-        // 来个耗时操作，把前面堵住
-        Area.FetchAndSave();
-
-        // 清理现场。Windows 下连接池可能仍持有文件句柄，删除失败不影响用例结论
-        Role.Meta.ConnName = null;
-        Area.Meta.ConnName = null;
         ClearSqlitePools();
-        TryDelete(dbf);
+
+        try
+        {
+            Role.Meta.Session.InitData();
+
+            var count = Role.Meta.Count;
+            Assert.True(count > 0);
+
+            var list = Role.FindAll();
+            Assert.Equal(4, list.Count);
+
+            var list2 = Role.FindAll(Role._.Name == "管理员");
+            Assert.Single(list2);
+
+            var list3 = Role.Search("用户", null);
+            Assert.Equal(2, list3.Count);
+
+            // 来个耗时操作，把前面堵住
+            Area.FetchAndSave();
+        }
+        finally
+        {
+            // 清理现场。Windows 下连接池可能仍持有文件句柄，删除失败不影响用例结论
+            Role.Meta.ConnName = null;
+            Area.Meta.ConnName = null;
+            ClearSqlitePools();
+            TryDelete(dbf);
+        }
     }
 
     [Fact]
     public void TablePrefixTest()
     {
+        // 其它用例可能仍把 Role/User/Department 指向它们的库（同集合串行，但用例异常退出时会残留），先复位
+        Role.Meta.ConnName = null;
+        User.Meta.ConnName = null;
+        Department.Meta.ConnName = null;
+
         // 每次使用唯一文件名，避免上次运行残留的连接池句柄影响
         var db = $"Data\\Membership_Table_Prefix_{Rand.NextString(6)}.db";
         var dbf = db.GetFullPath();
@@ -193,35 +208,41 @@ public class SQLiteTests
 
         Role.Meta.ConnName = "SQLite_Table_Prefix";
         //Area.Meta.ConnName = "SQLite_Table_Prefix";
-
-        Role.Meta.Session.InitData();
-
-        var count = Role.Meta.Count;
-        Assert.True(count > 0);
-
-        var list = Role.FindAll();
-        Assert.Equal(4, list.Count);
-
-        var list2 = Role.FindAll(Role._.Name == "管理员");
-        Assert.Single(list2);
-
-        var list3 = Role.Search("用户", null);
-        Assert.Equal(2, list3.Count);
-
-        User.Meta.ConnName = "SQLite_Table_Prefix";
-        count = User.Meta.Count;
-        Assert.True(count > 0);
-
-        Department.Meta.ConnName = "SQLite_Table_Prefix";
-        count = Department.Meta.Count;
-        Assert.True(count > 0);
-
-        // 清理现场。恢复实体连接名并清空连接池，删除失败不影响用例结论
-        Role.Meta.ConnName = null;
-        User.Meta.ConnName = null;
-        Department.Meta.ConnName = null;
         ClearSqlitePools();
-        TryDelete(dbf);
+
+        try
+        {
+            Role.Meta.Session.InitData();
+
+            var count = Role.Meta.Count;
+            Assert.True(count > 0);
+
+            var list = Role.FindAll();
+            Assert.Equal(4, list.Count);
+
+            var list2 = Role.FindAll(Role._.Name == "管理员");
+            Assert.Single(list2);
+
+            var list3 = Role.Search("用户", null);
+            Assert.Equal(2, list3.Count);
+
+            User.Meta.ConnName = "SQLite_Table_Prefix";
+            count = User.Meta.Count;
+            Assert.True(count > 0);
+
+            Department.Meta.ConnName = "SQLite_Table_Prefix";
+            count = Department.Meta.Count;
+            Assert.True(count > 0);
+        }
+        finally
+        {
+            // 清理现场。恢复实体连接名并清空连接池，删除失败不影响用例结论
+            Role.Meta.ConnName = null;
+            User.Meta.ConnName = null;
+            Department.Meta.ConnName = null;
+            ClearSqlitePools();
+            TryDelete(dbf);
+        }
     }
 
     /// <summary>清空两种SQLite驱动的连接池，释放Windows下的文件句柄</summary>
@@ -382,21 +403,31 @@ public class SQLiteTests
     [Fact]
     public void Backup()
     {
-        DAL.AddConnStr("bakSQLite", "Data Source=Data\\Membership.db", null, "SQLite");
-        var dal = DAL.Create("bakSQLite");
+        // 独占临时库：默认备份文件名为 {数据库名}_{时间戳}.db，多个用例共用 Membership.db 时会在同一秒内撞名
+        var dbFile = Path.Combine(Path.GetTempPath(), $"bakSQLite_{Guid.NewGuid():n}.db");
+        var connName = "bakSQLite_" + Rand.NextString(8);
+        DAL.AddConnStr(connName, $"Data Source={dbFile}", null, "SQLite");
+        var dal = DAL.Create(connName);
+
+        // 其它用例（如实体操作）连接池里残留的文件句柄会让默认备份文件按 Membership 命名并锁住目标文件
+        ClearSqlitePools();
 
         var meta = dal.Db.CreateMetaData();
 
         var file = meta.BackupDatabase();
         Assert.NotEmpty(file);
         Assert.True(File.Exists(file));
-        File.Delete(file);
 
-        file = $"bak_{Rand.NextString(8)}.db";
-        var file2 = meta.BackupDatabase(backupFile: file);
-        Assert.Equal(file, Path.GetFileName(file2));
+        var name2 = $"bak_{Rand.NextString(8)}.db";
+        var file2 = meta.BackupDatabase(backupFile: name2);
+        Assert.Equal(name2, Path.GetFileName(file2));
         Assert.True(File.Exists(file2));
-        File.Delete(file2);
+
+        // Windows 下备份连接可能仍持有目标文件句柄，清空连接池后再删除
+        ClearSqlitePools();
+        TryDelete(file);
+        TryDelete(file2);
+        TryDelete(dbFile);
     }
 
     [Fact]

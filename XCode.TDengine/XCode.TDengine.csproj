@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk" ToolsVersion="Current">
   <PropertyGroup>
-    <TargetFrameworks>net462;netstandard2.0;netstandard2.1</TargetFrameworks>
+    <TargetFrameworks>net462;netstandard2.0;netstandard2.1;net8.0;net10.0</TargetFrameworks>
     <AssemblyTitle>XCode TDengine Adapter</AssemblyTitle>
     <Description>Provides TDengine database driver integration and SQL dialect support for XCode, with automatic modeling migration, cache cooperation and high-performance data access.</Description>
     <Company>新生命开发团队</Company>
@@ -12,6 +12,10 @@
     <AssemblyVersion>$(VersionPrefix).$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</AssemblyVersion>
     <!--打包时不包含编译输出的文件-->
     <IncludeBuildOutput>false</IncludeBuildOutput>
+  </PropertyGroup>
+  <!-- net8+ 对齐 XCode 主包：启用 AOT/裁剪分析器，纳入 CI 告警门禁 -->
+  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>

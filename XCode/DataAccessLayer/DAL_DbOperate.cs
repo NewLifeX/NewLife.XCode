@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Data.Common;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -413,8 +414,12 @@ partial class DAL
         // 从sql解析表名，作为跟踪名一部分。正则避免from前后换行的情况
         if (tracer != null)
         {
-            sql = (k1 + "").Trim();
-            traceName = GetTraceName(sql, action);
+            // 执行命令的入口，命令文本由调用方另行设置，首个参数不是SQL文本，强行提取会把命令文本误识别为表名
+            if (!(action.EqualIgnoreCase(nameof(IDbSession.Execute)) && k1 is DbCommand))
+            {
+                sql = (k1 + "").Trim();
+                traceName = GetTraceName(sql, action);
+            }
         }
 
         // 使用k1参数作为tag，一般是sql
@@ -433,6 +438,44 @@ partial class DAL
         }
     }
 
+    // 有效SQL动词的最小长度，低于该长度视为纯数据（如注释）而非SQL语句
+    private const Int32 MinActionLength = 6;
+
+    /// <summary>从SQL语句首词识别操作名（Select/Insert/Update/Delete等）</summary>
+    /// <param name="sql">SQL语句</param>
+    /// <returns>识别成功返回SQL动词，否则返回null</returns>
+    public static String? GetSqlAction(String? sql)
+    {
+        if (sql.IsNullOrEmpty()) return null;
+
+        var p = sql.IndexOf(' ');
+        if (p < 0) p = sql.IndexOfAny(['\r', '\n', '\t']);
+        if (p <= 0 || p > 16) return null;
+
+        var act = sql[..p];
+        if (act.Length < MinActionLength) return null;
+        foreach (var ch in act)
+        {
+            if (!Char.IsLetter(ch) || ch > 0x7F) return null;
+        }
+
+        return act;
+    }
+
+    // 兜底匹配表名时，连接符（逗号）后的第二个表名不是From/Join目标，需剔除，否则“a, b”会把b当成表
+    private static readonly Regex reg_join = new(""",\s*[`'"\[]?[\w]+[`'"\]]?""", RegexOptions.Compiled);
+
+    private static Boolean IsCommaTable(String sql, String tableName)
+    {
+        var ms = reg_join.Matches(sql);
+        foreach (Match item in ms)
+        {
+            if (item.Value.Contains(tableName)) return true;
+        }
+
+        return false;
+    }
+
     private String GetTraceName(String sql, String action)
     {
         var act = (action + "").TrimSuffix("Async");
@@ -442,9 +485,9 @@ partial class DAL
         }
         else if (act.EqualIgnoreCase("Execute", "ExecuteScalar"))
         {
-            // 使用 Insert/Update/Delete 作为埋点操作名
-            var p = sql.IndexOf(' ');
-            if (p > 0) act = sql[..p];
+            // 使用 Insert/Update/Delete 作为埋点操作名。仅首词是SQL动词时才采用，避免把注释或数据片段当成操作名
+            var sa = GetSqlAction(sql);
+            if (sa != null) act = sa;
         }
         else if (act.EqualIgnoreCase("Query", "Select"))
         {
@@ -456,6 +499,21 @@ partial class DAL
         var traceName = $"db:{ConnName}:{act}";
 
         var tables = GetTables(sql, true);
+
+        // 兜底保留原匹配逻辑（多表时记录两个表），但剔除逗号连接匹配出的、并非From/Join目标的伪表名
+        if (tables.Length > 1)
+        {
+            var list = new List<String> { tables[0] };
+            foreach (var item in tables.Skip(1))
+            {
+                if (list.Contains(item)) continue;
+                if (IsCommaTable(sql, item)) continue;
+
+                list.Add(item);
+            }
+            tables = list.ToArray();
+        }
+
         if (tables.Length > 0) traceName += ":" + tables.Join("-");
 
         return traceName;
@@ -576,8 +634,12 @@ partial class DAL
         // 从sql解析表名，作为跟踪名一部分。正则避免from前后换行的情况
         if (tracer != null)
         {
-            sql = (k1 + "").Trim();
-            traceName = GetTraceName(sql, action);
+            // 执行命令的入口，命令文本由调用方另行设置，首个参数不是SQL文本，强行提取会把命令文本误识别为表名
+            if (!(action.EqualIgnoreCase(nameof(IDbSession.Execute)) && k1 is DbCommand))
+            {
+                sql = (k1 + "").Trim();
+                traceName = GetTraceName(sql, action);
+            }
         }
 
         // 使用k1参数作为tag，一般是sql
@@ -596,7 +658,9 @@ partial class DAL
         }
     }
 
-    private static readonly Regex reg_table = new("""(?:\s+from|insert\s+into|update|\s+join|drop\s+table|truncate\s+table)\s+(?:[`'"\[]?[\w]+[`'"\]]?\.)?[`'"\[]?([\w]+)[`'"\]]?""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    // 表名可带库名/模式名（db.schema.table），仅取最后一段；表别名与SET子句一并匹配，避免Update取到“Set”
+    private static readonly Regex reg_table = new("""(?:\s+from|insert\s+into|update|\s+join|drop\s+table|truncate\s+table)\s+(?:[`'"\[]?[\w]+[`'"\]]?\.)*[`'"\[]?([\w]+)[`'"\]]?(?:\s+(?:as\s+)?[`'"\[]?[\w]+[`'"\]]?(?=\s|$|[,;)]))?""", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
     /// <summary>从Sql语句中截取表名</summary>
     /// <param name="sql">Sql语句</param>
     /// <param name="trimShard">是否去掉表名后面的分表信息。如日期分表</param>
@@ -607,8 +671,11 @@ partial class DAL
         var ms = reg_table.Matches(sql);
         foreach (Match item in ms)
         {
-            //list.Add(item.Groups[1].Value);
             var tableName = item.Groups[1].Value;
+
+            // 关键字后误匹配到保留字（如 Insert Into Set(...)），跳过
+            if (tableName.EqualIgnoreCase("set", "values", "select", "where", "on", "using", "join")) continue;
+
             if (trimShard) tableName = TrimTableName(tableName);
 
             if (!list.Contains(tableName)) list.Add(tableName);
@@ -722,5 +789,4 @@ partial class DAL
             return true;
         }
     }
-    #endregion
-}
+    #endregion}

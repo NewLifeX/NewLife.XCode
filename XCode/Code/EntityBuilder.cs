@@ -926,6 +926,7 @@ public class EntityBuilder : ClassBuilder
         var migration = dt.Properties[nameof(Migration)];
         var bindTable = $"[BindTable(\"{dt.TableName}\", Description = \"{dt.Description}\", ConnName = \"{connName}\", DbType = DatabaseType.{dt.DbType}";
         if (!migration.IsNullOrEmpty()) bindTable += $", Migration = \"{migration}\"";
+        if (dt.IsView) bindTable += ", IsView = true";
         bindTable += ")]";
         WriteLine(bindTable);
     }

@@ -64,6 +64,10 @@ Strategy.TryGet(this, sql, action, out rd)
 - 记录返回值/行数到 `span.Value`
 - 记录结果摘要到 `span.Tag`
 
+执行入口的首参数不是 SQL 文本时（如 `Execute(DbCommand)`），不解析表名，埋点名只保留 `db:{ConnName}:{Action}`，避免把命令文本误识别为表名。
+
+`Execute/ExecuteScalar` 的操作名由 SQL 首词决定，`GetSqlAction` 只接受首个英文单词（如 Select/Insert/Update/Delete），长度不足或含非英文字符（注释、数据片段）时回落为 `Execute`。
+
 `SetSpanTag(value)` 可附加上下文标签，便于把 SQL 与业务请求关联。
 
 ---
@@ -81,7 +85,8 @@ Strategy.TryGet(this, sql, action, out rd)
 ## 6. 分页与表名解析
 
 - `PageSplit(SelectBuilder, start,max)` 统一分页 SQL
-- `GetTables(sql, trimShard)` 可从 SQL 提取表名
+- `GetTables(sql, trimShard)` 可从 SQL 提取表名；表名带库名/模式名（`db.schema.table`）时取最后一段
+- `GetSqlAction(sql)` 从 SQL 首词识别操作名，非英文首词（注释、数据）返回 null
 - `TrimTableName` 可去掉末尾分片数字（如 `Log_202603` -> `Log`）
 
 这对埋点聚合（按逻辑表名）非常实用。

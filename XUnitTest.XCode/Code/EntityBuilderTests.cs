@@ -84,6 +84,26 @@ public class EntityBuilderTests
     }
 
     [Fact]
+    public void ViewTable()
+    {
+        _table.IsView = true;
+
+        var builder = new EntityBuilder
+        {
+            Table = _table,
+            Option = new EntityBuilderOption
+            {
+                ConnName = "MyConn",
+                Namespace = "Company.MyName",
+            },
+        };
+
+        builder.Execute();
+
+        Assert.Contains(", IsView = true)]", builder.ToString());
+    }
+
+    [Fact]
     public void ExtendOnData()
     {
         var option = new EntityBuilderOption

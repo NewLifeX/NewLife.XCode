@@ -143,6 +143,19 @@ public class PostgreSqlArrayTests
         Assert.Equal(type, field.DataType);
     }
 
+    [Theory]
+    [DisplayName("PostgreSQL json/jsonb 映射为字符串")]
+    [InlineData("json")]
+    [InlineData("jsonb")]
+    public void PostgreSqlJsonType(String rawType)
+    {
+        var table = DAL.CreateTable();
+        var field = table.CreateColumn();
+        field.RawType = rawType;
+
+        Assert.Equal(typeof(String), new TestPostgreSqlMetaData().Map(field));
+    }
+
     [Fact]
     [DisplayName("数组元素保留 numeric 精度与长度")]
     public void PostgreSqlArrayTypeKeepsPrecision()
@@ -211,6 +224,7 @@ public class PostgreSqlArrayTests
     private sealed class TestPostgreSqlMetaData : PostgreSQLMetaData
     {
         public void Fix(IDataColumn field, DataRow row) => FixField(field, row);
+        public Type? Map(IDataColumn field) => GetDataType(field);
     }
 
     private sealed class TestVastBaseMetaData : VastBaseMetaData

@@ -599,7 +599,7 @@ internal class PostgreSQLMetaData : RemoteDbMetaData
         { typeof(DateTime), new String[] { "timestamp", "timestamp without time zone", "timestamp with time zone", "timestamptz", "date" } },
         { typeof(TimeSpan), new String[] { "time", "time without time zone", "time with time zone", "timetz" } },
         { typeof(Guid), new String[] { "uuid" } },
-        { typeof(String), new String[] { "varchar({0})", "character varying", "text", "char", "bpchar", "character" } },
+        { typeof(String), new String[] { "varchar({0})", "character varying", "text", "char", "bpchar", "character", "json", "jsonb" } },
     };
 
     protected override String? ArrayTypePostfix => "[]";

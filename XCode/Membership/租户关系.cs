@@ -17,7 +17,7 @@ namespace XCode.Membership;
 [Serializable]
 [DataObject]
 [Description("租户关系。用户选择租户进入系统后，以租户关系角色组替代自有角色组来进行鉴权")]
-[BindIndex("IU_TenantUser_TenantId_UserId", true, "TenantId,UserId")]
+[BindIndex("IU_TenantUser_TenantId_UserId_InviteKey", true, "TenantId,UserId,InviteKey")]
 [BindIndex("IX_TenantUser_UserId", false, "UserId")]
 [BindTable("TenantUser", Description = "租户关系。用户选择租户进入系统后，以租户关系角色组替代自有角色组来进行鉴权", ConnName = "Membership", DbType = DatabaseType.None)]
 public partial class TenantUser : ITenantUser, IEntity<ITenantUser>
@@ -133,6 +133,14 @@ public partial class TenantUser : ITenantUser, IEntity<ITenantUser>
     [BindColumn("UpdateIP", "更新地址", "")]
     public String? UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
 
+    private String? _InviteKey;
+    /// <summary>邀请标识。添加成员时填写的手机号或邮箱，用户未注册时用于登录后自动关联</summary>
+    [DisplayName("邀请标识。添加成员时填写的手机号或邮箱，用户未注册时用于登录后自动关联")]
+    [Description("邀请标识。添加成员时填写的手机号或邮箱，用户未注册时用于登录后自动关联")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("InviteKey", "邀请标识。添加成员时填写的手机号或邮箱，用户未注册时用于登录后自动关联", "")]
+    public String? InviteKey { get => _InviteKey; set { if (OnPropertyChanging("InviteKey", value)) { _InviteKey = value; OnPropertyChanged("InviteKey"); } } }
+
     private String? _Remark;
     /// <summary>描述</summary>
     [Category("扩展")]
@@ -180,6 +188,7 @@ public partial class TenantUser : ITenantUser, IEntity<ITenantUser>
             "UpdateUserId" => _UpdateUserId,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            "InviteKey" => _InviteKey,
             "Remark" => _Remark,
             _ => base[name]
         };
@@ -200,6 +209,7 @@ public partial class TenantUser : ITenantUser, IEntity<ITenantUser>
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = value?.ToString(); break;
+                case "InviteKey": _InviteKey = value?.ToString(); break;
                 case "Remark": _Remark = value?.ToString(); break;
                 default: base[name] = value; break;
             }
@@ -319,6 +329,9 @@ public partial class TenantUser : ITenantUser, IEntity<ITenantUser>
         /// <summary>描述</summary>
         public static readonly Field Remark = FindByName("Remark");
 
+        /// <summary>邀请标识</summary>
+        public static readonly Field InviteKey = FindByName("InviteKey");
+
         static Field FindByName(String name) => Meta.Table.FindByName(name)!;
     }
 
@@ -363,6 +376,9 @@ public partial class TenantUser : ITenantUser, IEntity<ITenantUser>
 
         /// <summary>更新地址</summary>
         public const String UpdateIP = "UpdateIP";
+
+        /// <summary>邀请标识</summary>
+        public const String InviteKey = "InviteKey";
 
         /// <summary>描述</summary>
         public const String Remark = "Remark";

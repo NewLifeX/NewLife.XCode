@@ -34,5 +34,8 @@ public partial interface ITenantUser
 
     /// <summary>描述</summary>
     String? Remark { get; set; }
+
+    /// <summary>邀请标识。添加成员时填写的手机号或邮箱，用户未注册时用于登录后自动关联</summary>
+    String? InviteKey { get; set; }
     #endregion
 }

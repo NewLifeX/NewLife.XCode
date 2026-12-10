@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -37,6 +37,9 @@ public partial class TenantUserModel : IModel
 
     /// <summary>描述</summary>
     public String? Remark { get; set; }
+
+    /// <summary>邀请标识。添加成员时填写的手机号或邮箱，用户未注册时用于登录后自动关联</summary>
+    public String? InviteKey { get; set; }
     #endregion
 
     #region 获取/设置 字段值
@@ -57,6 +60,7 @@ public partial class TenantUserModel : IModel
                 "RoleId" => RoleId,
                 "RoleIds" => RoleIds,
                 "Remark" => Remark,
+                "InviteKey" => InviteKey,
                 _ => this.GetValue(name, false),
             };
         }
@@ -72,6 +76,7 @@ public partial class TenantUserModel : IModel
                 case "RoleId": RoleId = value.ToInt(); break;
                 case "RoleIds": RoleIds = value?.ToString(); break;
                 case "Remark": Remark = value?.ToString(); break;
+                case "InviteKey": InviteKey = value?.ToString(); break;
                 default: this.SetValue(name, value); break;
             }
         }
@@ -91,6 +96,7 @@ public partial class TenantUserModel : IModel
         RoleId = model.RoleId;
         RoleIds = model.RoleIds;
         Remark = model.Remark;
+        InviteKey = model.InviteKey;
     }
     #endregion
 }

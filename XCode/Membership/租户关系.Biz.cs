@@ -125,10 +125,40 @@ public partial class TenantUser : Entity<TenantUser>, ITenantScope
     /// <returns>实体对象</returns>
     public static TenantUser? FindByTenantIdAndUserId(Int32 tenantId, Int32 userId)
     {
+        if (userId <= 0) return null;
+
         // 实体缓存
         if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.TenantId == tenantId && e.UserId == userId);
 
         return Find(_.TenantId == tenantId & _.UserId == userId);
+    }
+
+    /// <summary>查找待加入的成员关系。用户未注册时 UserId 为 0，用手机号或邮箱占位</summary>
+    /// <param name="tenantId">租户</param>
+    /// <param name="inviteKey">规范化后的手机号或邮箱</param>
+    /// <returns>实体对象；没有返回 null</returns>
+    public static TenantUser? FindByTenantIdAndInviteKey(Int32 tenantId, String? inviteKey)
+    {
+        if (tenantId <= 0 || inviteKey.IsNullOrEmpty()) return null;
+
+        // 待加入记录的邀请键按规范化值比对，兼容管理员写入未规范化的历史值
+        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.TenantId == tenantId && e.UserId == 0 && e.InviteKey.EqualIgnoreCase(inviteKey));
+
+        var exp = new WhereExpression();
+        exp &= _.TenantId == tenantId;
+        exp &= _.UserId == 0;
+        exp &= _.InviteKey == inviteKey;
+
+        return Find(exp);
+    }
+
+    /// <summary>查找全部待加入的成员关系</summary>
+    /// <returns>实体列表</returns>
+    public static IList<TenantUser> FindAllPending()
+    {
+        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.UserId == 0);
+
+        return FindAll(_.UserId == 0);
     }
 
     /// <summary>根据用户查找</summary>

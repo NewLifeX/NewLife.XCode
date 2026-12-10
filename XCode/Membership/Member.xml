@@ -328,6 +328,7 @@
         <Column Name="DepartmentId" DataType="Int32" Map="Department@Id@Name" Description="部门。用户在该租户所属的部门" />
         <Column Name="RoleId" DataType="Int32" Map="Role@Id@Name" Description="角色。用户在该租户所对应的主要角色，替换用户自身的角色组" />
         <Column Name="RoleIds" DataType="String" Length="200" Description="角色组。次要角色集合" />
+        <Column Name="InviteKey" DataType="String" Length="50" Nullable="True" Description="邀请标识。添加成员时填写的手机号或邮箱，用户未注册时用于登录后自动关联" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建者" Model="False" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Model="False" Category="扩展" />
         <Column Name="CreateIP" DataType="String" Description="创建地址" Model="False" Category="扩展" />
@@ -337,7 +338,7 @@
         <Column Name="Remark" DataType="String" Length="500" Description="描述" Category="扩展" />
       </Columns>
       <Indexes>
-        <Index Columns="TenantId,UserId" Unique="True" />
+        <Index Columns="TenantId,UserId,InviteKey" Unique="True" />
         <Index Columns="UserId" />
       </Indexes>
     </Table>

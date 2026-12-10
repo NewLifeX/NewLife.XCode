@@ -124,6 +124,21 @@ public class DataCache
 
     /// <summary>每个表的计数学习状态。记录精确计数上限、实测吞吐率与退避时间，跨重启保存</summary>
     public IDictionary<String, CountStat> CountStats { get; set; } = new ConcurrentDictionary<String, CountStat>();
+
+    /// <summary>清除指定表的总记录数缓存</summary>
+    /// <param name="key">缓存键，等于 <c>{连接名}_{表名}_{实体类名}</c></param>
+    /// <remarks>
+    /// 行数缓存会随配置文件持久化，但数据表可能被外部程序或另一个进程清空、删表后重建。
+    /// 缓存值与真实行数不一致时，依赖行数判断“是否已初始化”的逻辑会跳过初始化，
+    /// 因此丢弃该表的行数缓存，让下一次访问重新查询真实行数。
+    /// <para>计数学习状态记录实测吞吐率与退避时间，与行数无关，重建表后仍然有效，不予清理。</para>
+    /// </remarks>
+    public void ClearCount(String key)
+    {
+        if (key.IsNullOrEmpty()) return;
+
+        if (Counts.Remove(key)) SaveAsync();
+    }
     #endregion
 
     #region 字段缓存

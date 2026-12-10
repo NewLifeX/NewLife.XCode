@@ -455,10 +455,11 @@ public class EntitySession<[DynamicallyAccessedMembers(DynamicallyAccessedMember
                 // 来到这里，是第一次访问
                 CheckModel();
 
-                // 从配置读取
-                if (n < 0)
+                // 表不存在或为空时放弃持久化的行数缓存，避免外部清空或删表重建后仍沿用它而跳过初始化
+                if (n < 0 && TryGetCachedCount(out var cached))
                 {
-                    if (DataCache.Current.Counts.TryGetValue(CacheKey, out var c)) n = c;
+                    if (IsCountStale(cached)) DataCache.Current.ClearCount(CacheKey);
+                    else n = cached;
                 }
 
                 // 计数诊断属于调试细节，走 Debug 级别，避免默认 Info 级别下刷屏
@@ -482,6 +483,87 @@ public class EntitySession<[DynamicallyAccessedMembers(DynamicallyAccessedMember
 
     /// <summary>整表缓存加载得到的行数，小表至少缓存 2 分钟；大表沿用原刷新周期。缓存每次加载都会刷新，这里只作空闲兜底</summary>
     private const Int32 CacheCountRefreshSeconds = 120;
+
+    /// <summary>读取持久化的行数缓存</summary>
+    /// <param name="count">缓存的行数</param>
+    /// <returns>是否存在缓存值，为 false 时 <paramref name="count"/> 为 0</returns>
+    private Boolean TryGetCachedCount(out Int64 count) => DataCache.Current.Counts.TryGetValue(CacheKey, out count);
+
+    /// <summary>持久化的行数缓存是否已失效。表已不存在，或表为空而缓存非空时视为失效</summary>
+    /// <param name="cached">缓存的行数</param>
+    /// <returns>失效返回 true，调用方应丢弃缓存重新计数</returns>
+    /// <remarks>
+    /// 只认“快速统计为 0”这一种可靠的空表信号。快速统计允许偏差，非 0 不能证明表里有数据，
+    /// 但缓存偏小方向安全，多刷新一次即可，不必清理。
+    /// </remarks>
+    private Boolean IsCountStale(Int64 cached)
+    {
+        // 视图的行数按模板 SQL 精确统计，缓存本身可信
+        if (DataTable.IsView || cached <= 0) return false;
+
+        // 分表合并逻辑表没有对应的物理表，行数与缓存不可比
+        if (IsMergeTable()) return false;
+
+        if (!TableExists()) return true;
+
+        // SQLite 的快速统计是自增主键区间，与缓存同源，比较没有意义
+        if (Dal.DbType == DatabaseType.SQLite) return false;
+
+        // 快速统计失败返回 -1，此时无法判断
+        return QueryFastCountForCount() == 0;
+    }
+
+    private volatile Func<Int64>? _FastCountForTest;
+
+    /// <summary>测试用：替换快速计数，模拟非 SQLite 库返回 0 或失败</summary>
+    /// <param name="func">返回行数的函数，-1 表示失败；传 null 恢复真实快速计数</param>
+    internal void SetFastCountForTest(Func<Int64>? func) => _FastCountForTest = func;
+
+    /// <summary>测试用：判断缓存是否失效</summary>
+    /// <param name="cached">缓存的行数</param>
+    /// <returns></returns>
+    internal Boolean IsCountStaleForTest(Int64 cached) => IsCountStale(cached);
+
+    /// <summary>测试用：行数缓存键</summary>
+    internal String CacheKeyForTest => CacheKey;
+
+    private Int64 QueryFastCountForCount()
+    {
+        var func = _FastCountForTest;
+        return func != null ? func() : QueryFastCount();
+    }
+
+    /// <summary>是否为分表合并逻辑表。合并表行数不等于单张物理表行数</summary>
+    /// <returns></returns>
+    private Boolean IsMergeTable()
+    {
+        if (TableName.EqualIgnoreCase(Table.TableName)) return false;
+
+        try
+        {
+            return Dal.TableExists(FormatedTableName);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    /// <summary>表实际是否存在</summary>
+    /// <returns>存在返回 true；无法判断时按存在处理，避免误删缓存</returns>
+    private Boolean TableExists()
+    {
+        try
+        {
+            // 元数据可能带库名前缀（如 [main].[Role2]），这里按“物理表名出现在表名列表里”判断
+            var names = Dal.GetTableNames();
+            return names.Any(e => e.EndsWith(FormatedTableName, StringComparison.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            return true;
+        }
+    }
 
     /// <summary>使用整表数据行数刷新计数缓存。实体缓存整表加载后调用，避免随后重复查询行数</summary>
     /// <param name="count">整表行数</param>

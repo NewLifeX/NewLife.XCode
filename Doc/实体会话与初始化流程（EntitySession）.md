@@ -70,7 +70,7 @@ private static readonly ConcurrentDictionary<String, EntitySession<TEntity>> _es
 `LongCount` 采用“小表精确、中表后台校准、大表估算”的策略，精确计数上限由每张表**按实测耗时自动学习**，无需手工调参：
 
 1. `_Count >= 0` 先返回缓存；到期后异步刷新。
-2. 首次读取时，尝试读取 `DataCache.Current.Counts` 里的历史值。
+2. 首次读取时，尝试读取 `DataCache.Current.Counts` 里的历史值；历史值先过失效校验，通过后才作为参考值使用（见 4.2）。
 3. 优先快速计数：
    - SQLite 使用自增主键 `MAX(Id) - MIN(Id) + 1` 估算；
    - 其它数据库使用 `QueryCountFast`；
@@ -107,7 +107,22 @@ private static readonly ConcurrentDictionary<String, EntitySession<TEntity>> _es
 
 这让大表避免频繁 `COUNT(*)`，慢库每表每天最多一次昂贵查询，小表又能保持较高准确性。
 
-### 4.2 诊断日志
+### 4.2 历史行数的失效校验
+
+`DataCache.config` 里的行数是跨进程持久化的，数据表却可能被外部程序或另一个进程清空、删表重建。如果直接沿用历史值，`InitData` 会以为“已有数据”而跳过初始化，表现为“有表无数据”。
+
+首次读取历史值时按以下顺序校验，不通过就丢弃该表行数缓存并重新计数：
+
+1. 视图：行数始终按模板 SQL 精确统计，缓存可信，直接使用。
+2. 缓存值 ≤ 0：保持原有行为，交给后面的快速计数。
+3. 分表合并逻辑表（`TableName` 与 `Table.TableName` 不同且逻辑表名存在）：合并表行数不等于单张物理表行数，不比较。
+4. 物理表不存在：丢弃。
+5. SQLite：快速统计本身就是自增主键区间，与缓存同源，不比较。
+6. 其它库：快速统计返回 0（可靠的空表信号）时丢弃；返回非 0 或 -1（失败）时保留，缓存偏小方向安全，等正常刷新即可。
+
+只丢弃 `Counts` 里的行数，`CountStats` 中的吞吐率与退避时间与行数无关，重建表后仍然有效。
+
+### 4.3 诊断日志
 
 批量添删改（`BatchInsert`/`BatchUpdate`/`Upsert` 等）会清空实体缓存并把 `_NextCount` 重置为最小值，下一次读取 `Count` 便重新计算计数。为避免高频写入场景刷屏，计数过程的两条诊断消息（`{0}.Count fast row count (approximate) ...`）使用 Debug 级别输出，默认 Info 级别下不可见；排查计数偏差时把日志等级调到 Debug 即可查看。
 

@@ -330,6 +330,141 @@ public class EntityCountTests
         }
     }
 
+    [Fact(DisplayName = "缓存说非空但表已被清空时重新计数")]
+    public void StaleCount_EmptyTable_Recounts()
+    {
+        var connName = $"Count_Stale_{Guid.NewGuid():N}";
+        var dbFile = $"Data\\{connName}.db".GetFullPath();
+        try
+        {
+            Prepare(connName, dbFile, 4);
+            Assert.Equal(4, Role2.Meta.Count);
+
+            var key = $"{connName}_{Role2.Meta.TableName}_{typeof(Role2).Name}";
+            Assert.Equal(4, DataCache.Current.Counts[key]);
+
+            // 外部清空数据表后，缓存仍是旧行数
+            Role2.Meta.Session.Dal.Execute("Delete From Role2");
+
+            // 换连接名得到全新会话，只有持久化缓存仍是旧值
+            var connName2 = connName + "_2";
+            DAL.AddConnStr(connName2, $"Data Source={dbFile}", null, "SQLite");
+            Role2.Meta.ConnName = connName2;
+            DataCache.Current.Counts[$"{connName2}_{Role2.Meta.TableName}_{typeof(Role2).Name}"] = 4;
+
+            var count = Role2.Meta.Count;
+
+            Assert.Equal(0, count);
+        }
+        finally
+        {
+            Role2.Meta.ConnName = null;
+            TryDelete(dbFile);
+        }
+    }
+
+    [Fact(DisplayName = "快速统计为0时丢弃非空行数缓存")]
+    public void StaleCount_FastCountZero_DropsCache()
+    {
+        var connName = $"Count_StaleZero_{Guid.NewGuid():N}";
+        var dbFile = $"Data\\{connName}.db".GetFullPath();
+        var old = XCodeSetting.Current.FullCountFloor;
+        try
+        {
+            Prepare(connName, dbFile, 4);
+            Assert.Equal(4, Role2.Meta.Count);
+
+            Role2.Meta.Session.Dal.Execute("Delete From Role2");
+
+            // 关闭同步精确计数，让缓存丢弃后的重新计数仍走快速统计，测试结果不受库类型影响
+            XCodeSetting.Current.FullCountFloor = 0;
+
+            // 换连接名得到全新会话，模拟非 SQLite 库的快速统计返回 0
+            var connName2 = connName + "_2";
+            DAL.AddConnStr(connName2, $"Data Source={dbFile}", null, "SQLite");
+            Role2.Meta.ConnName = connName2;
+
+            var session = (EntitySession<Role2>)Role2.Meta.Session;
+            session.SetFastCountForTest(() => 0);
+            DataCache.Current.Counts[session.CacheKeyForTest] = 4;
+
+            var count = Role2.Meta.Count;
+            Assert.Equal(0, count);
+
+            // 旧缓存已被丢弃，重新写入的是真实行数
+            Assert.Equal(0, DataCache.Current.Counts[session.CacheKeyForTest]);
+        }
+        finally
+        {
+            XCodeSetting.Current.FullCountFloor = old;
+            Role2.Meta.ConnName = null;
+            TryDelete(dbFile);
+        }
+    }
+
+    [Fact(DisplayName = "快速统计非0或失败时不丢弃行数缓存")]
+    public void StaleCount_FastCountNotZero_KeepsCache()
+    {
+        var connName = $"Count_StaleKeep_{Guid.NewGuid():N}";
+        var dbFile = $"Data\\{connName}.db".GetFullPath();
+        try
+        {
+            Prepare(connName, dbFile, 4);
+            Assert.Equal(4, Role2.Meta.Count);
+
+            var session = (EntitySession<Role2>)Role2.Meta.Session;
+
+            // 快速统计允许偏差，非 0 不能证明表已清空
+            session.SetFastCountForTest(() => 7);
+            Assert.False(session.IsCountStaleForTest(4));
+
+            // 快速统计失败时不作判断
+            session.SetFastCountForTest(() => -1);
+            Assert.False(session.IsCountStaleForTest(4));
+
+            // 表不存在时无论统计结果如何都要丢弃缓存
+            Role2.Meta.Session.Dal.Execute("Drop Table Role2");
+            session.SetFastCountForTest(() => 7);
+            Assert.True(session.IsCountStaleForTest(4));
+        }
+        finally
+        {
+            Role2.Meta.ConnName = null;
+            TryDelete(dbFile);
+        }
+    }
+
+    [Fact(DisplayName = "表被删除后重建时丢弃旧行数缓存")]
+    public void DeletedTable_DropsCachedCount()
+    {
+        var connName = $"Count_Dropped_{Guid.NewGuid():N}";
+        var dbFile = $"Data\\{connName}.db".GetFullPath();
+        try
+        {
+            Prepare(connName, dbFile, 4);
+            Assert.Equal(4, Role2.Meta.Count);
+
+            // 外部程序删表（模拟另一个进程删库）
+            Role2.Meta.Session.Dal.Execute("Drop Table Role2");
+
+            var connName2 = connName + "_2";
+            DAL.AddConnStr(connName2, $"Data Source={dbFile}", null, "SQLite");
+            Role2.Meta.ConnName = connName2;
+            var key = $"{connName2}_{Role2.Meta.TableName}_{typeof(Role2).Name}";
+            DataCache.Current.Counts[key] = 4;
+
+            // 表不存在时不做初始化，行数缓存被丢弃，重新计数后为 0
+            Role2.Meta.Session.InitData();
+            var count = Role2.Meta.Count;
+
+            Assert.Equal(0, count);
+        }
+        finally
+        {
+            Role2.Meta.ConnName = null;
+            TryDelete(dbFile);
+        }
+    }
     private static void Prepare(String connName, String dbFile, Int32 rows)
     {
         DAL.AddConnStr(connName, $"Data Source={dbFile}", null, "SQLite");

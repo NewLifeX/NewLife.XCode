@@ -515,6 +515,106 @@ public class EntityFilterTests : IDisposable
     }
     #endregion
 
+    #region 时间过滤器
+    [Fact(DisplayName = "批量保存自动填充CreateTime与UpdateTime")]
+    public void TimeFilter_BatchSave_FillsCreateTime()
+    {
+        FilterTestEntity.Meta.Filters.Add<TimeFilter>();
+
+        var list = new List<FilterTestEntity>
+        {
+            new() { Name = "save-a", UserId = 1 },
+            new() { Name = "save-b", UserId = 1 },
+        };
+        var rs = list.Save();
+
+        Assert.Equal(2, rs);
+        Assert.All(list, e =>
+        {
+            Assert.True(e.CreateTime.Year > 2000);
+            Assert.True(e.UpdateTime.Year > 2000);
+        });
+
+        // CreateTime 参与 INSERT 列，落库后重新查询仍然有值
+        var rows = FilterTestEntity.FindAll(FilterTestEntity._.Name.StartsWith("save-"));
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, e => Assert.True(e.CreateTime.Year > 2000));
+    }
+
+    [Fact(DisplayName = "批量保存混合新增与更新时保留已有CreateTime")]
+    public void TimeFilter_BatchSave_KeepsCreateTimeOfExisting()
+    {
+        FilterTestEntity.Meta.Filters.Add<TimeFilter>();
+
+        var old = new DateTime(2020, 1, 2, 3, 4, 5);
+        var exist = new FilterTestEntity { Name = "mix-old", UserId = 1 };
+        exist.Insert();
+        exist.CreateTime = old;
+        exist.Update();
+
+        var exist2 = FilterTestEntity.Find(FilterTestEntity._.Name == "mix-old");
+        Assert.NotNull(exist2);
+        Assert.Equal(old, exist2!.CreateTime);
+
+        exist2.Name = "mix-old2";
+        var added = new FilterTestEntity { Name = "mix-new", UserId = 1 };
+        var rs = new List<FilterTestEntity> { exist2, added }.Save();
+        Assert.Equal(2, rs);
+
+        Assert.Equal(old, FilterTestEntity.Find(FilterTestEntity._.Name == "mix-old2")!.CreateTime);
+        Assert.True(FilterTestEntity.Find(FilterTestEntity._.Name == "mix-new")!.CreateTime.Year > 2000);
+    }
+
+    [Fact(DisplayName = "单条及批量Upsert补齐空创建时间且不覆盖已有值")]
+    public void TimeFilter_Upsert_FillsEmptyOnly()
+    {
+        FilterTestEntity.Meta.Filters.Add<TimeFilter>();
+
+        // 单条 Upsert（空主键，走插入分支）
+        var one = new FilterTestEntity { Name = "up-one", UserId = 1 };
+        Assert.Equal(1, one.Upsert());
+        Assert.True(one.CreateTime.Year > 2000);
+
+        // 批量 Upsert（空主键，插入分支）
+        var batch = new List<FilterTestEntity>
+        {
+            new() { Name = "up-two", UserId = 1 },
+            new() { Name = "up-three", UserId = 1 },
+        };
+        Assert.True(batch.Upsert() > 0);
+        Assert.All(batch, e => Assert.True(e.CreateTime.Year > 2000));
+
+        // 已存在记录再次 Upsert，不覆盖创建时间
+        var old = new DateTime(2019, 5, 6, 7, 8, 9);
+        var exist = FilterTestEntity.Find(FilterTestEntity._.Name == "up-one")!;
+        exist.CreateTime = old;
+        exist.Update();
+
+        var again = FilterTestEntity.Find(FilterTestEntity._.Name == "up-one")!;
+        again.Name = "up-one2";
+        again.Upsert();
+        Assert.Equal(old, FilterTestEntity.Find(FilterTestEntity._.Name == "up-one2")!.CreateTime);
+    }
+
+    [Fact(DisplayName = "批量插入填充CreateTime")]
+    public void TimeFilter_BatchInsert_FillsCreateTime()
+    {
+        FilterTestEntity.Meta.Filters.Add<TimeFilter>();
+
+        var list = new List<FilterTestEntity>
+        {
+            new() { Name = "bi-a", UserId = 1 },
+            new() { Name = "bi-b", UserId = 1 },
+        };
+        var rs = list.BatchInsert();
+        Assert.Equal(2, rs);
+
+        var rows = FilterTestEntity.FindAll(FilterTestEntity._.Name.StartsWith("bi-"));
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, e => Assert.True(e.CreateTime.Year > 2000));
+    }
+    #endregion
+
     #region 查询与缓存
     [Fact(DisplayName = "查询与计数自动应用租户条件")]
     public void Query_AppliesTenantFilter()
@@ -926,6 +1026,20 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
     [DataObjectField(false, false, false, 0)]
     [BindColumn("UserId", "用户标识", "")]
     public Int32 UserId { get => _UserId; set { if (OnPropertyChanging("UserId", value)) { _UserId = value; OnPropertyChanged("UserId"); } } }
+
+    private DateTime _CreateTime;
+    /// <summary>创建时间</summary>
+    [DisplayName("创建时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("CreateTime", "创建时间", "")]
+    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
+
+    private DateTime _UpdateTime;
+    /// <summary>更新时间</summary>
+    [DisplayName("更新时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("UpdateTime", "更新时间", "")]
+    public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
     #endregion
 
     #region 获取/设置 字段值
@@ -937,6 +1051,8 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
             "Name" => _Name,
             "TenantId" => _TenantId,
             "UserId" => _UserId,
+            "CreateTime" => _CreateTime,
+            "UpdateTime" => _UpdateTime,
             _ => base[name]
         };
         set
@@ -947,6 +1063,8 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
                 case "Name": _Name = value?.ToString(); break;
                 case "TenantId": _TenantId = value.ToInt(); break;
                 case "UserId": _UserId = value.ToInt(); break;
+                case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
             }
         }
@@ -960,6 +1078,8 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
         public static readonly Field Name = FindByName("Name");
         public static readonly Field TenantId = FindByName("TenantId");
         public static readonly Field UserId = FindByName("UserId");
+        public static readonly Field CreateTime = FindByName("CreateTime");
+        public static readonly Field UpdateTime = FindByName("UpdateTime");
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
     #endregion

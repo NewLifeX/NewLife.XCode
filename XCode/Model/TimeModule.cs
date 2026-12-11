@@ -42,7 +42,9 @@ public class TimeFilter : EntityFilter
             return;
         }
 
-        if (context.Action is not (DataMethod.Insert or DataMethod.Update)) return;
+        // 批量保存与单条 Upsert 的动作均为 Upsert，无法预知走插入还是更新分支，
+        // 这里只补齐空时间字段，已有值的记录（尤其是 Update 分支的 CreateTime）保持原样
+        if (context.Action is not (DataMethod.Insert or DataMethod.Update or DataMethod.Upsert)) return;
 
         foreach (var entity in GetEntities(context))
         {
@@ -64,6 +66,18 @@ public class TimeFilter : EntityFilter
                 break;
             case DataMethod.Update:
                 SetNoDirtyItem(fs, entity, __.UpdateTime, TimerX.Now);
+                break;
+            case DataMethod.Upsert:
+                // SetItem 仅在字段为空时填充，用于新建（空主键）实体的插入分支，不会覆盖更新分支的创建时间
+                if (entity.IsNullKey)
+                {
+                    SetItem(fs, entity, __.CreateTime, TimerX.Now);
+                    SetItem(fs, entity, __.UpdateTime, TimerX.Now);
+                }
+                else
+                {
+                    SetNoDirtyItem(fs, entity, __.UpdateTime, TimerX.Now);
+                }
                 break;
         }
     }

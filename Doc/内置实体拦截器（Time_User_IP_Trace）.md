@@ -10,10 +10,12 @@ XCode 提供 4 个开箱即用的 `EntityFilter` 实现，通过**字段名约�
 
 | 过滤器类 | 兼容壳类（过时） | 自动填充字段 | 填充时机 |
 |---------|--------------|-------------|---------|
-| `TimeFilter` | `TimeInterceptor` | `CreateTime` / `UpdateTime` | Insert / Update |
-| `UserFilter` | `UserInterceptor` | `CreateUserID` / `CreateUser` / `UpdateUserID` / `UpdateUser` | Insert / Update |
-| `IPFilter` | `IPInterceptor` | `CreateIP` / `UpdateIP` | Insert / Update |
-| `TraceFilter` | `TraceInterceptor` | `TraceId` | Insert / Update |
+| `TimeFilter` | `TimeInterceptor` | `CreateTime` / `UpdateTime` | Insert / Update / Upsert |
+| `UserFilter` | `UserInterceptor` | `CreateUserID` / `CreateUser` / `UpdateUserID` / `UpdateUser` | Insert / Update / Upsert |
+| `IPFilter` | `IPInterceptor` | `CreateIP` / `UpdateIP` | Insert / Update / Upsert |
+| `TraceFilter` | `TraceInterceptor` | `TraceId` | Insert / Update / Upsert |
+
+> `Upsert` 覆盖集合 `Save/Upsert`、`BatchInsert/BatchUpsert` 等批量写入：空主键实体按插入处理、补齐 `Create*` 与 `Update*`；已有主键实体按更新处理、只补空的 `Update*`，**不会覆盖已有记录**。
 
 ---
 
@@ -55,7 +57,7 @@ EntityFilters.Global.Add<TraceFilter>();
 // 使用 SetNoDirtyItem：不触发脏标记，不影响其他字段的 Update 判断
 ```
 
-**批量保存与 Upsert**：集合 `Save/Upsert`、`BatchInsert/BatchUpsert` 的外层动作是 `Upsert`（或 `Insert`），过滤器在每批触发一次。`TimeFilter` 对 `Upsert` 只补齐为空的时间字段：空主键实体（插入分支）填 `CreateTime`/`UpdateTime`，已有主键实体（更新分支）只在不脏时补 `UpdateTime`，不会覆盖已有记录的创建时间。
+**批量保存与 Upsert**：集合 `Save/Upsert`、`BatchInsert/BatchUpsert` 的外层动作是 `Upsert`（或 `Insert`），过滤器在每批触发一次。`TimeFilter` 对 `Upsert` 只补齐为空的时间字段：空主键实体（插入分支）填 `CreateTime`/`UpdateTime`，已有主键实体（更新分支）只在不脏时补 `UpdateTime`，不会覆盖已有记录的创建时间。`UserFilter`、`IPFilter` 对 `Upsert` 采用同样规则，`TraceFilter` 在 `Upsert` 时同样补 `TraceId`。
 
 ---
 

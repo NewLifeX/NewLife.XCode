@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NewLife;
 using NewLife.Data;
+using NewLife.Model;
 using XCode;
 using XCode.Configuration;
 using XCode.DataAccessLayer;
@@ -613,6 +614,112 @@ public class EntityFilterTests : IDisposable
         Assert.Equal(2, rows.Count);
         Assert.All(rows, e => Assert.True(e.CreateTime.Year > 2000));
     }
+
+    [Fact(DisplayName = "批量保存填充创建人与更新人")]
+    public void UserFilter_BatchSave_FillsCreateUser()
+    {
+        Reset();
+        var user = new User { Id = 123, Name = "tester" };
+        FilterTestEntity.Meta.Filters.Add(new UserFilter(new FixedProvider(user)));
+
+        var list = new List<FilterTestEntity>
+        {
+            new() { Name = "us-a", UserId = 1 },
+            new() { Name = "us-b", UserId = 1 },
+        };
+        Assert.Equal(2, list.Save());
+
+        Assert.All(list, e =>
+        {
+            Assert.Equal(123, e.CreateUserID);
+            Assert.Equal("tester", e.CreateUser);
+            Assert.Equal(123, e.UpdateUserID);
+            Assert.Equal("tester", e.UpdateUser);
+        });
+
+        // 已存在记录再次批量保存，创建人保持原值
+        var exist = FilterTestEntity.Find(FilterTestEntity._.Name == "us-a")!;
+        exist.CreateUserID = 9;
+        exist.CreateUser = "original";
+        exist.Update();
+
+        var again = FilterTestEntity.Find(FilterTestEntity._.Name == "us-a")!;
+        again.Name = "us-a2";
+        new List<FilterTestEntity> { again }.Save();
+        var row = FilterTestEntity.Find(FilterTestEntity._.Name == "us-a2")!;
+        Assert.Equal(9, row.CreateUserID);
+        Assert.Equal("original", row.CreateUser);
+        Assert.Equal(123, row.UpdateUserID);
+    }
+
+    [Fact(DisplayName = "批量保存填充创建IP与更新IP")]
+    public void IPFilter_BatchSave_FillsCreateIP()
+    {
+        Reset();
+        FilterTestEntity.Meta.Filters.Add(new IPFilter());
+
+        var oldHost = ManageProvider.UserHost;
+        try
+        {
+            ManageProvider.UserHost = "10.1.2.3";
+
+            var list = new List<FilterTestEntity>
+            {
+                new() { Name = "ip-a", UserId = 1 },
+                new() { Name = "ip-b", UserId = 1 },
+            };
+            Assert.Equal(2, list.Save());
+
+            Assert.All(list, e =>
+            {
+                Assert.Equal("10.1.2.3", e.CreateIP);
+                Assert.Equal("10.1.2.3", e.UpdateIP);
+            });
+
+            // 已存在记录再次保存，创建 IP 保持原值
+            var exist = FilterTestEntity.Find(FilterTestEntity._.Name == "ip-a")!;
+            exist.CreateIP = "1.1.1.1";
+            exist.Update();
+
+            ManageProvider.UserHost = "10.9.9.9";
+            var again = FilterTestEntity.Find(FilterTestEntity._.Name == "ip-a")!;
+            again.Name = "ip-a2";
+            new List<FilterTestEntity> { again }.Save();
+            var row = FilterTestEntity.Find(FilterTestEntity._.Name == "ip-a2")!;
+            Assert.Equal("1.1.1.1", row.CreateIP);
+            Assert.Equal("10.9.9.9", row.UpdateIP);
+        }
+        finally
+        {
+            ManageProvider.UserHost = oldHost;
+        }
+    }
+
+    [Fact(DisplayName = "批量Upsert补齐创建时间且不覆盖已有值")]
+    public void TimeFilter_BatchUpsert_FillsEmptyOnly()
+    {
+        Reset();
+        FilterTestEntity.Meta.Filters.Add<TimeFilter>();
+
+        var list = new List<FilterTestEntity>
+        {
+            new() { Name = "bu-a", UserId = 1 },
+            new() { Name = "bu-b", UserId = 1 },
+        };
+        Assert.True(list.Upsert() > 0);
+        Assert.All(list, e => Assert.True(e.CreateTime.Year > 2000));
+
+        var old = new DateTime(2019, 5, 6, 7, 8, 9);
+        var exist = FilterTestEntity.Find(FilterTestEntity._.Name == "bu-a")!;
+        exist.CreateTime = old;
+        exist.Update();
+
+        // 走批量 Upsert（Upsert 动作、非空主键），不得覆盖已有创建时间
+        var again = FilterTestEntity.Find(FilterTestEntity._.Name == "bu-a")!;
+        again.Name = "bu-a2";
+        new List<FilterTestEntity> { again }.Upsert();
+        Assert.Equal(old, FilterTestEntity.Find(FilterTestEntity._.Name == "bu-a2")!.CreateTime);
+    }
     #endregion
 
     #region 查询与缓存
@@ -989,6 +1096,14 @@ public class EntityFilterTests : IDisposable
         protected override Boolean OnFilter(IEntity entity) => entity["Name"] as String != "blocked";
     }
 
+    private class FixedProvider(User user) : ManageProvider
+    {
+        private readonly User _user = user;
+        public override IManageUser? Current { get => _user; set { } }
+        public override IManageUser? GetCurrent(IServiceProvider? context = null) => _user;
+        public override void SetCurrent(IManageUser? user, IServiceProvider? context = null) { }
+    }
+
     private class AddedFilter : EntityFilter { }
 }
 
@@ -1040,6 +1155,48 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
     [DataObjectField(false, false, true, 0)]
     [BindColumn("UpdateTime", "更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
+
+    private Int32 _CreateUserID;
+    /// <summary>创建者编号</summary>
+    [DisplayName("创建者编号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("CreateUserID", "创建者编号", "")]
+    public Int32 CreateUserID { get => _CreateUserID; set { if (OnPropertyChanging("CreateUserID", value)) { _CreateUserID = value; OnPropertyChanged("CreateUserID"); } } }
+
+    private String? _CreateUser;
+    /// <summary>创建者</summary>
+    [DisplayName("创建者")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("CreateUser", "创建者", "")]
+    public String? CreateUser { get => _CreateUser; set { if (OnPropertyChanging("CreateUser", value)) { _CreateUser = value; OnPropertyChanged("CreateUser"); } } }
+
+    private Int32 _UpdateUserID;
+    /// <summary>更新者编号</summary>
+    [DisplayName("更新者编号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("UpdateUserID", "更新者编号", "")]
+    public Int32 UpdateUserID { get => _UpdateUserID; set { if (OnPropertyChanging("UpdateUserID", value)) { _UpdateUserID = value; OnPropertyChanged("UpdateUserID"); } } }
+
+    private String? _UpdateUser;
+    /// <summary>更新者</summary>
+    [DisplayName("更新者")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("UpdateUser", "更新者", "")]
+    public String? UpdateUser { get => _UpdateUser; set { if (OnPropertyChanging("UpdateUser", value)) { _UpdateUser = value; OnPropertyChanged("UpdateUser"); } } }
+
+    private String? _CreateIP;
+    /// <summary>创建地址</summary>
+    [DisplayName("创建地址")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("CreateIP", "创建地址", "")]
+    public String? CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
+
+    private String? _UpdateIP;
+    /// <summary>更新地址</summary>
+    [DisplayName("更新地址")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("UpdateIP", "更新地址", "")]
+    public String? UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
     #endregion
 
     #region 获取/设置 字段值
@@ -1053,6 +1210,12 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
             "UserId" => _UserId,
             "CreateTime" => _CreateTime,
             "UpdateTime" => _UpdateTime,
+            "CreateUserID" => _CreateUserID,
+            "CreateUser" => _CreateUser,
+            "UpdateUserID" => _UpdateUserID,
+            "UpdateUser" => _UpdateUser,
+            "CreateIP" => _CreateIP,
+            "UpdateIP" => _UpdateIP,
             _ => base[name]
         };
         set
@@ -1065,6 +1228,12 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
                 case "UserId": _UserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
+                case "CreateUserID": _CreateUserID = value.ToInt(); break;
+                case "CreateUser": _CreateUser = value?.ToString(); break;
+                case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
+                case "UpdateUser": _UpdateUser = value?.ToString(); break;
+                case "CreateIP": _CreateIP = value?.ToString(); break;
+                case "UpdateIP": _UpdateIP = value?.ToString(); break;
                 default: base[name] = value; break;
             }
         }
@@ -1080,6 +1249,12 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
         public static readonly Field UserId = FindByName("UserId");
         public static readonly Field CreateTime = FindByName("CreateTime");
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+        public static readonly Field CreateUserID = FindByName("CreateUserID");
+        public static readonly Field CreateUser = FindByName("CreateUser");
+        public static readonly Field UpdateUserID = FindByName("UpdateUserID");
+        public static readonly Field UpdateUser = FindByName("UpdateUser");
+        public static readonly Field CreateIP = FindByName("CreateIP");
+        public static readonly Field UpdateIP = FindByName("UpdateIP");
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
     #endregion

@@ -50,7 +50,7 @@ public class IPFilter : EntityFilter
             return;
         }
 
-        if (context.Action is not (DataMethod.Insert or DataMethod.Update)) return;
+        if (context.Action is not (DataMethod.Insert or DataMethod.Update or DataMethod.Upsert)) return;
 
         foreach (var entity in GetEntities(context))
         {
@@ -91,6 +91,20 @@ public class IPFilter : EntityFilter
                 case DataMethod.Update:
                     // 不管新建还是更新，都改变更新
                     SetNoDirtyItem(fs, entity, __.UpdateIP, ip);
+                    break;
+                case DataMethod.Upsert:
+                    // 空主键表示插入分支，补齐创建IP；已有主键只补空更新IP，避免覆盖原更新IP
+                    if (entity.IsNullKey)
+                    {
+                        foreach (var fi in GetIPFieldNames(entity.GetType()))
+                        {
+                            SetItem(fs, entity, fi.Name, ip);
+                        }
+                    }
+                    else
+                    {
+                        SetNoDirtyItem(fs, entity, __.UpdateIP, ip);
+                    }
                     break;
             }
         }

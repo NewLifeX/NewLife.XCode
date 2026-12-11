@@ -40,7 +40,7 @@ public class TraceFilter : EntityFilter
     /// <param name="context">操作上下文</param>
     public override void OnExecuting(EntityContext context)
     {
-        if (context.Action is not (DataMethod.Insert or DataMethod.Update)) return;
+        if (context.Action is not (DataMethod.Insert or DataMethod.Update or DataMethod.Upsert)) return;
 
         foreach (var entity in GetEntities(context))
         {

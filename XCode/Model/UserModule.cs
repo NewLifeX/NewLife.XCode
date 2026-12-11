@@ -71,7 +71,7 @@ public class UserFilter : EntityFilter
             return;
         }
 
-        if (context.Action is not (DataMethod.Insert or DataMethod.Update)) return;
+        if (context.Action is not (DataMethod.Insert or DataMethod.Update or DataMethod.Upsert)) return;
 
         foreach (var entity in GetEntities(context))
         {
@@ -111,6 +111,21 @@ public class UserFilter : EntityFilter
                 case DataMethod.Update:
                     SetNoDirtyItem(fs, entity, __.UpdateUserID, user.Id);
                     SetNoDirtyItem(fs, entity, __.UpdateUser, user + "");
+                    break;
+                case DataMethod.Upsert:
+                    // 空主键表示插入分支，补齐创建人；已有主键只补空更新人，避免覆盖原更新人
+                    if (entity.IsNullKey)
+                    {
+                        SetItem(fs, entity, __.CreateUserID, user.Id);
+                        SetItem(fs, entity, __.CreateUser, user + "");
+                        SetItem(fs, entity, __.UpdateUserID, user.Id);
+                        SetItem(fs, entity, __.UpdateUser, user + "");
+                    }
+                    else
+                    {
+                        SetNoDirtyItem(fs, entity, __.UpdateUserID, user.Id);
+                        SetNoDirtyItem(fs, entity, __.UpdateUser, user + "");
+                    }
                     break;
             }
         }

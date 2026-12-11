@@ -55,6 +55,8 @@ EntityFilters.Global.Add<TraceFilter>();
 // 使用 SetNoDirtyItem：不触发脏标记，不影响其他字段的 Update 判断
 ```
 
+**批量保存与 Upsert**：集合 `Save/Upsert`、`BatchInsert/BatchUpsert` 的外层动作是 `Upsert`（或 `Insert`），过滤器在每批触发一次。`TimeFilter` 对 `Upsert` 只补齐为空的时间字段：空主键实体（插入分支）填 `CreateTime`/`UpdateTime`，已有主键实体（更新分支）只在不脏时补 `UpdateTime`，不会覆盖已有记录的创建时间。
+
 ---
 
 ## 4. UserFilter（操作者自动填充）

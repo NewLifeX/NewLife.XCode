@@ -77,7 +77,7 @@ public partial class User : Entity<User>
         /*var user = ManageProvider.User;
         if (user != null)
         {
-            if (!Dirtys[nameof(UpdateUserID)]) UpdateUserID = user.ID;
+            if (!Dirtys[nameof(UpdateUserId)]) UpdateUserId = user.ID;
         }*/
         //if (!Dirtys[nameof(UpdateTime)]) UpdateTime = DateTime.Now;
         //if (!Dirtys[nameof(UpdateIP)]) UpdateIP = ManageProvider.UserHost;

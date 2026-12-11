@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using NewLife;
 using NewLife.Collections;
 using NewLife.Reflection;
@@ -11,7 +11,7 @@ namespace XCode.Model;
 /// <remarks>
 /// 输入文本型变量表达式，分析并计算得到条件表达式。
 /// 例如：
-/// 输入 CreateUserID={$User.ID}， 输出 _.CreateUserID==Data["User"].GetValue("ID")
+/// 输入 CreateUserId={$User.Id}， 输出 _.CreateUserId==Data["User"].GetValue("Id")
 /// 输入 StartSiteId in {#SiteIds} or CityId={#CityId}，输出 _.StartSiteId.In(Data2["SiteIds"]) | _.CityId==Data2["CityId"]
 /// </remarks>
 public class WhereBuilder
@@ -89,7 +89,7 @@ public class WhereBuilder
 
     private Expression ParseField(String exp)
     {
-        // CreateUserID={$User.ID}
+        // CreateUserId={$User.Id}
         // StartSiteId in {#SiteIds} or CityId={#CityId}
 
         // 解析表达式
@@ -217,7 +217,7 @@ public class WhereBuilder
 
     private Boolean EvalField(String exp, IEntity entity)
     {
-        // CreateUserID={$User.ID}
+        // CreateUserId={$User.Id}
         // StartSiteId in {#SiteIds} or CityId={#CityId}
 
         // 等号运算

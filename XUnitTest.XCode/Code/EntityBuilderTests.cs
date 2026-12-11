@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using NewLife;
 using NewLife.Log;
 using XCode.Code;
 using XCode.DataAccessLayer;
@@ -405,6 +406,32 @@ public class EntityBuilderTests
             rs = File.ReadAllText("Output/EntityInterfaces/IMemberLog.cs".GetFullPath());
             ReadTarget("Code/EntityInterfaces/IMemberLog.cs", rs);
         }
+    }
+
+    [Theory(DisplayName = "新旧创建人字段名都能触发UserFilter")]
+    [InlineData("CreateUserId", "UpdateUserId")]
+    [InlineData("CreateUserID", "UpdateUserID")]
+    public void UserFilterNameCompatible(String createName, String updateName)
+    {
+        var table = _tables.First(e => e.Name == "User").Clone() as IDataTable;
+        foreach (var item in table!.Columns)
+        {
+            if (item.Name.EqualIgnoreCase("CreateUserId", "CreateUserID")) item.Name = createName;
+            if (item.Name.EqualIgnoreCase("UpdateUserId", "UpdateUserID")) item.Name = updateName;
+        }
+
+        var builder = new EntityBuilder
+        {
+            Table = table,
+            Option = new EntityBuilderOption { ConnName = "Test", Namespace = "Test", Nullable = true },
+        };
+        builder.Execute();
+        builder.Clear();
+        builder.Business = true;
+        builder.Execute();
+        var code = builder.ToString();
+
+        Assert.Contains("Meta.Filters.Add(new UserFilter", code);
     }
 
     [Fact]

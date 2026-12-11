@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <EntityModel xmlns:xs="http://www.w3.org/2001/XMLSchema-instance" xs:schemaLocation="https://newlifex.com https://newlifex.com/Model202509.xsd" Document="https://newlifex.com/xcode/model" ModelVersion="2.0.2026.130" xmlns="https://newlifex.com/Model202509.xsd">
   <Option>
     <!--类名模板。其中{name}替换为Table.Name，如{name}Model/I{name}Dto等-->
@@ -71,7 +71,7 @@
         <Column Name="Ex5" DataType="String" Description="扩展5" Category="扩展" />
         <Column Name="Ex6" DataType="String" Description="扩展6" Attribute="XmlIgnore, IgnoreDataMember, ScriptIgnore" Category="扩展" />
         <Column Name="UpdateUser" ColumnName="update_user" DataType="String" Nullable="False" DefaultValue="''" Description="更新者" Model="False" Category="扩展" />
-        <Column Name="UpdateUserID" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Model="False" Category="扩展" />
+        <Column Name="UpdateUserId" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Model="False" Category="扩展" />
         <Column Name="UpdateIP" ColumnName="update_ip" DataType="String" Description="更新地址" Model="False" Category="扩展" />
         <Column Name="UpdateTime" ColumnName="update_time" DataType="DateTime" Nullable="False" Description="更新时间" Model="False" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
@@ -106,11 +106,11 @@
         <Column Name="Ex5" DataType="String" Description="扩展5" Category="扩展" />
         <Column Name="Ex6" DataType="String" Description="扩展6" Category="扩展" />
         <Column Name="CreateUser" ColumnName="create_user" DataType="String" Description="创建者" Category="扩展" />
-        <Column Name="CreateUserID" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateUserId" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIP" ColumnName="create_ip" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" ColumnName="create_time" DataType="DateTime" Nullable="False" Description="创建时间" Category="扩展" />
         <Column Name="UpdateUser" ColumnName="update_user" DataType="String" Description="更新者" Category="扩展" />
-        <Column Name="UpdateUserID" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateUserId" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
         <Column Name="UpdateIP" ColumnName="update_ip" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" ColumnName="update_time" DataType="DateTime" Nullable="False" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
@@ -139,11 +139,11 @@
         <Column Name="Ex5" DataType="String" Description="扩展5" Category="扩展" />
         <Column Name="Ex6" DataType="String" Description="扩展6" Category="扩展" />
         <Column Name="CreateUser" ColumnName="create_user" DataType="String" Description="创建者" Category="扩展" />
-        <Column Name="CreateUserID" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateUserId" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIP" ColumnName="create_ip" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" ColumnName="create_time" DataType="DateTime" Nullable="False" Description="创建时间" Category="扩展" />
         <Column Name="UpdateUser" ColumnName="update_user" DataType="String" Description="更新者" Category="扩展" />
-        <Column Name="UpdateUserID" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateUserId" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
         <Column Name="UpdateIP" ColumnName="update_ip" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" ColumnName="update_time" DataType="DateTime" Nullable="False" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
@@ -174,11 +174,11 @@
         <Column Name="Ex5" DataType="String" Description="扩展5" Category="扩展" />
         <Column Name="Ex6" DataType="String" Description="扩展6" Category="扩展" />
         <Column Name="CreateUser" ColumnName="create_user" DataType="String" Description="创建者" Category="扩展" />
-        <Column Name="CreateUserID" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateUserId" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIP" ColumnName="create_ip" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" ColumnName="create_time" DataType="DateTime" Nullable="False" Description="创建时间" Category="扩展" />
         <Column Name="UpdateUser" ColumnName="update_user" DataType="String" Description="更新者" Category="扩展" />
-        <Column Name="UpdateUserID" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateUserId" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
         <Column Name="UpdateIP" ColumnName="update_ip" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" ColumnName="update_time" DataType="DateTime" Nullable="False" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
@@ -206,11 +206,11 @@
         <Column Name="Ex5" DataType="String" Description="扩展5" Category="扩展" />
         <Column Name="Ex6" DataType="String" Description="扩展6" Category="扩展" />
         <Column Name="CreateUser" ColumnName="create_user" DataType="String" Description="创建者" Category="扩展" />
-        <Column Name="CreateUserID" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
+        <Column Name="CreateUserId" ColumnName="create_user_id" DataType="Int32" Description="创建用户" Category="扩展" />
         <Column Name="CreateIP" ColumnName="create_ip" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" ColumnName="create_time" DataType="DateTime" Nullable="False" Description="创建时间" Category="扩展" />
         <Column Name="UpdateUser" ColumnName="update_user" DataType="String" Description="更新者" Category="扩展" />
-        <Column Name="UpdateUserID" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
+        <Column Name="UpdateUserId" ColumnName="update_user_id" DataType="Int32" Description="更新用户" Category="扩展" />
         <Column Name="UpdateIP" ColumnName="update_ip" DataType="String" Description="更新地址" Category="扩展" />
         <Column Name="UpdateTime" ColumnName="update_time" DataType="DateTime" Nullable="False" Description="更新时间" Category="扩展" />
         <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
@@ -267,7 +267,7 @@
         <Column Name="Ex6" DataType="String" Description="扩展6" Category="扩展" />
         <Column Name="TraceId" ColumnName="trace_id" DataType="String" Description="性能追踪。用于APM性能追踪定位，还原该事件的调用链" />
         <Column Name="CreateUser" ColumnName="create_user" DataType="String" Description="创建者" Category="扩展" />
-        <Column Name="CreateUserID" ColumnName="create_user_id" DataType="Int32" ShowIn="Auto,-Search" Map="User@Id@$" Description="创建用户" Category="扩展" />
+        <Column Name="CreateUserId" ColumnName="create_user_id" DataType="Int32" ShowIn="Auto,-Search" Map="User@Id@$" Description="创建用户" Category="扩展" />
         <Column Name="CreateIP" ColumnName="create_ip" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" ColumnName="create_time" DataType="DateTime" Nullable="False" Description="时间" />
         <Column Name="Remark" DataType="String" Length="2000" Description="详细信息" />
@@ -275,7 +275,7 @@
       <Indexes>
         <Index Columns="Action,Category,ID" />
         <Index Columns="Category,LinkID,ID" />
-        <Index Columns="CreateUserID,ID" />
+        <Index Columns="CreateUserId,ID" />
       </Indexes>
     </Table>
     <Table Name="Tenant" Description="租户。多租户SAAS平台，用于隔离业务数据">
@@ -340,7 +340,7 @@
         <Column Name="Ex6" DataType="String" Description="扩展6" Category="扩展" />
         <Column Name="TraceId" ColumnName="trace_id" DataType="String" Description="性能追踪。用于APM性能追踪定位，还原该事件的调用链" />
         <Column Name="CreateUser" ColumnName="create_user" DataType="String" Description="创建者" Category="扩展" />
-        <Column Name="CreateUserID" ColumnName="create_user_id" DataType="Int32" Map="User@Id@$" Description="创建用户" Category="扩展" />
+        <Column Name="CreateUserId" ColumnName="create_user_id" DataType="Int32" Map="User@Id@$" Description="创建用户" Category="扩展" />
         <Column Name="CreateIP" ColumnName="create_ip" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" ColumnName="create_time" DataType="DateTime" Nullable="False" Description="时间" />
         <Column Name="Remark" DataType="String" Length="2000" Description="详细信息" />
@@ -348,7 +348,7 @@
       <Indexes>
         <Index Name="IX_UserLog_Action_Category_ID" Columns="Action,Category,ID" />
         <Index Name="IX_UserLog_Category_LinkID_ID" Columns="Category,LinkID,ID" />
-        <Index Name="IX_UserLog_CreateUserID_ID" Columns="CreateUserID,ID" />
+        <Index Name="IX_UserLog_CreateUserId_ID" Columns="CreateUserId,ID" />
       </Indexes>
     </Table>
     <Table Name="MemberLog" TableName="member_log" Description="成员日志" ConnName="Log">
@@ -368,7 +368,7 @@
         <Column Name="Ex6" DataType="String" Description="扩展6" Category="扩展" />
         <Column Name="TraceId" ColumnName="trace_id" DataType="String" Description="性能追踪。用于APM性能追踪定位，还原该事件的调用链" />
         <Column Name="CreateUser" ColumnName="create_user" DataType="String" Description="创建者" Category="扩展" />
-        <Column Name="CreateUserID" ColumnName="create_user_id" DataType="Int32" Map="User@Id@$" Description="创建用户" Category="扩展" />
+        <Column Name="CreateUserId" ColumnName="create_user_id" DataType="Int32" Map="User@Id@$" Description="创建用户" Category="扩展" />
         <Column Name="CreateIP" ColumnName="create_ip" DataType="String" Description="创建地址" Category="扩展" />
         <Column Name="CreateTime" ColumnName="create_time" DataType="DateTime" Nullable="False" Description="时间" />
         <Column Name="Remark" DataType="String" Length="2000" Description="详细信息" />
@@ -376,7 +376,7 @@
       <Indexes>
         <Index Name="IX_MemberLog_Action_Category_ID" Columns="Action,Category,ID" />
         <Index Name="IX_MemberLog_Category_LinkID_ID" Columns="Category,LinkID,ID" />
-        <Index Name="IX_MemberLog_CreateUserID_ID" Columns="CreateUserID,ID" />
+        <Index Name="IX_MemberLog_CreateUserId_ID" Columns="CreateUserId,ID" />
       </Indexes>
     </Table>
   </Tables>

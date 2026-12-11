@@ -10,13 +10,13 @@ public class UserFilter : EntityFilter
     public class __
     {
         /// <summary>创建人</summary>
-        public static String CreateUserID = nameof(CreateUserID);
+        public static String CreateUserId = nameof(CreateUserId);
 
         /// <summary>创建人</summary>
         public static String CreateUser = nameof(CreateUser);
 
         /// <summary>更新人</summary>
-        public static String UpdateUserID = nameof(UpdateUserID);
+        public static String UpdateUserId = nameof(UpdateUserId);
 
         /// <summary>更新人</summary>
         public static String UpdateUser = nameof(UpdateUser);
@@ -50,7 +50,7 @@ public class UserFilter : EntityFilter
         {
             if (fi.Type == typeof(Int32) || fi.Type == typeof(Int64))
             {
-                if (fi.Name.EqualIgnoreCase(__.CreateUserID, __.UpdateUserID)) return true;
+                if (fi.Name.EqualIgnoreCase(__.CreateUserId, __.UpdateUserId)) return true;
             }
             else if (fi.Type == typeof(String))
             {
@@ -103,27 +103,27 @@ public class UserFilter : EntityFilter
             switch (method)
             {
                 case DataMethod.Insert:
-                    SetItem(fs, entity, __.CreateUserID, user.Id);
+                    SetItem(fs, entity, __.CreateUserId, user.Id);
                     SetItem(fs, entity, __.CreateUser, user + "");
-                    SetItem(fs, entity, __.UpdateUserID, user.Id);
+                    SetItem(fs, entity, __.UpdateUserId, user.Id);
                     SetItem(fs, entity, __.UpdateUser, user + "");
                     break;
                 case DataMethod.Update:
-                    SetNoDirtyItem(fs, entity, __.UpdateUserID, user.Id);
+                    SetNoDirtyItem(fs, entity, __.UpdateUserId, user.Id);
                     SetNoDirtyItem(fs, entity, __.UpdateUser, user + "");
                     break;
                 case DataMethod.Upsert:
                     // 空主键表示插入分支，补齐创建人；已有主键只补空更新人，避免覆盖原更新人
                     if (entity.IsNullKey)
                     {
-                        SetItem(fs, entity, __.CreateUserID, user.Id);
+                        SetItem(fs, entity, __.CreateUserId, user.Id);
                         SetItem(fs, entity, __.CreateUser, user + "");
-                        SetItem(fs, entity, __.UpdateUserID, user.Id);
+                        SetItem(fs, entity, __.UpdateUserId, user.Id);
                         SetItem(fs, entity, __.UpdateUser, user + "");
                     }
                     else
                     {
-                        SetNoDirtyItem(fs, entity, __.UpdateUserID, user.Id);
+                        SetNoDirtyItem(fs, entity, __.UpdateUserId, user.Id);
                         SetNoDirtyItem(fs, entity, __.UpdateUser, user + "");
                     }
                     break;
@@ -132,7 +132,7 @@ public class UserFilter : EntityFilter
         else if (AllowEmpty)
         {
             // 在没有当前登录用户的场合，把更新者清零
-            SetNoDirtyItem(fs, entity, __.UpdateUserID, 0);
+            SetNoDirtyItem(fs, entity, __.UpdateUserId, 0);
             SetNoDirtyItem(fs, entity, __.UpdateUser, "");
         }
     }

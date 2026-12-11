@@ -615,6 +615,22 @@ public class EntityFilterTests : IDisposable
         Assert.All(rows, e => Assert.True(e.CreateTime.Year > 2000));
     }
 
+    [Fact(DisplayName = "旧命名CreateUserID实体同样自动填充创建人")]
+    public void UserFilter_LegacyNameEntity_FillsCreateUser()
+    {
+        var provider = new FixedProvider(new User { Id = 77, Name = "legacy" });
+
+        // Log2 的列名仍是 CreateUserID/UpdateUserID，验证旧命名同样命中
+        var filter = new UserFilter(provider);
+        Assert.True(filter.Init(typeof(XUnitTest.XCode.TestEntity.Log2)));
+
+        var entity = new XUnitTest.XCode.TestEntity.Log2 { Action = "legacy-name" };
+        var context = new EntityContext { Action = DataMethod.Insert, Entity = entity, Factory = entity.GetType().AsFactory() };
+        filter.OnExecuting(context);
+
+        Assert.Equal(77, entity.CreateUserId);
+    }
+
     [Fact(DisplayName = "批量保存填充创建人与更新人")]
     public void UserFilter_BatchSave_FillsCreateUser()
     {
@@ -631,15 +647,15 @@ public class EntityFilterTests : IDisposable
 
         Assert.All(list, e =>
         {
-            Assert.Equal(123, e.CreateUserID);
+            Assert.Equal(123, e.CreateUserId);
             Assert.Equal("tester", e.CreateUser);
-            Assert.Equal(123, e.UpdateUserID);
+            Assert.Equal(123, e.UpdateUserId);
             Assert.Equal("tester", e.UpdateUser);
         });
 
         // 已存在记录再次批量保存，创建人保持原值
         var exist = FilterTestEntity.Find(FilterTestEntity._.Name == "us-a")!;
-        exist.CreateUserID = 9;
+        exist.CreateUserId = 9;
         exist.CreateUser = "original";
         exist.Update();
 
@@ -647,9 +663,9 @@ public class EntityFilterTests : IDisposable
         again.Name = "us-a2";
         new List<FilterTestEntity> { again }.Save();
         var row = FilterTestEntity.Find(FilterTestEntity._.Name == "us-a2")!;
-        Assert.Equal(9, row.CreateUserID);
+        Assert.Equal(9, row.CreateUserId);
         Assert.Equal("original", row.CreateUser);
-        Assert.Equal(123, row.UpdateUserID);
+        Assert.Equal(123, row.UpdateUserId);
     }
 
     [Fact(DisplayName = "批量保存填充创建IP与更新IP")]
@@ -1156,12 +1172,12 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
     [BindColumn("UpdateTime", "更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
 
-    private Int32 _CreateUserID;
+    private Int32 _CreateUserId;
     /// <summary>创建者编号</summary>
     [DisplayName("创建者编号")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("CreateUserID", "创建者编号", "")]
-    public Int32 CreateUserID { get => _CreateUserID; set { if (OnPropertyChanging("CreateUserID", value)) { _CreateUserID = value; OnPropertyChanged("CreateUserID"); } } }
+    [BindColumn("CreateUserId", "创建者编号", "")]
+    public Int32 CreateUserId { get => _CreateUserId; set { if (OnPropertyChanging("CreateUserId", value)) { _CreateUserId = value; OnPropertyChanged("CreateUserId"); } } }
 
     private String? _CreateUser;
     /// <summary>创建者</summary>
@@ -1170,12 +1186,12 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
     [BindColumn("CreateUser", "创建者", "")]
     public String? CreateUser { get => _CreateUser; set { if (OnPropertyChanging("CreateUser", value)) { _CreateUser = value; OnPropertyChanged("CreateUser"); } } }
 
-    private Int32 _UpdateUserID;
+    private Int32 _UpdateUserId;
     /// <summary>更新者编号</summary>
     [DisplayName("更新者编号")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("UpdateUserID", "更新者编号", "")]
-    public Int32 UpdateUserID { get => _UpdateUserID; set { if (OnPropertyChanging("UpdateUserID", value)) { _UpdateUserID = value; OnPropertyChanged("UpdateUserID"); } } }
+    [BindColumn("UpdateUserId", "更新者编号", "")]
+    public Int32 UpdateUserId { get => _UpdateUserId; set { if (OnPropertyChanging("UpdateUserId", value)) { _UpdateUserId = value; OnPropertyChanged("UpdateUserId"); } } }
 
     private String? _UpdateUser;
     /// <summary>更新者</summary>
@@ -1210,9 +1226,9 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
             "UserId" => _UserId,
             "CreateTime" => _CreateTime,
             "UpdateTime" => _UpdateTime,
-            "CreateUserID" => _CreateUserID,
+            "CreateUserId" => _CreateUserId,
             "CreateUser" => _CreateUser,
-            "UpdateUserID" => _UpdateUserID,
+            "UpdateUserId" => _UpdateUserId,
             "UpdateUser" => _UpdateUser,
             "CreateIP" => _CreateIP,
             "UpdateIP" => _UpdateIP,
@@ -1228,9 +1244,9 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
                 case "UserId": _UserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "CreateUserID": _CreateUserID = value.ToInt(); break;
+                case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUser": _CreateUser = value?.ToString(); break;
-                case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
+                case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateUser": _UpdateUser = value?.ToString(); break;
                 case "CreateIP": _CreateIP = value?.ToString(); break;
                 case "UpdateIP": _UpdateIP = value?.ToString(); break;
@@ -1249,9 +1265,9 @@ public partial class FilterTestEntity : Entity<FilterTestEntity>, ITenantScope, 
         public static readonly Field UserId = FindByName("UserId");
         public static readonly Field CreateTime = FindByName("CreateTime");
         public static readonly Field UpdateTime = FindByName("UpdateTime");
-        public static readonly Field CreateUserID = FindByName("CreateUserID");
+        public static readonly Field CreateUserId = FindByName("CreateUserId");
         public static readonly Field CreateUser = FindByName("CreateUser");
-        public static readonly Field UpdateUserID = FindByName("UpdateUserID");
+        public static readonly Field UpdateUserId = FindByName("UpdateUserId");
         public static readonly Field UpdateUser = FindByName("UpdateUser");
         public static readonly Field CreateIP = FindByName("CreateIP");
         public static readonly Field UpdateIP = FindByName("UpdateIP");

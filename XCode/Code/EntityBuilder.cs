@@ -1451,7 +1451,7 @@ public class EntityBuilder : ClassBuilder
             var ns = new HashSet<String>(Table.Columns.Select(e => e.Name), StringComparer.OrdinalIgnoreCase);
             WriteLine();
             WriteLine("// 过滤器 UserFilter、TimeFilter、IPFilter");
-            if (ns.Contains("CreateUserID") || ns.Contains("CreateUser") || ns.Contains("UpdateUserID") || ns.Contains("UpdateUser"))
+            if (ns.Contains("CreateUserId") || ns.Contains("CreateUser") || ns.Contains("UpdateUserId") || ns.Contains("UpdateUser"))
                 WriteLine("Meta.Filters.Add(new UserFilter { AllowEmpty = false });");
             if (ns.Contains("CreateTime") || ns.Contains("UpdateTime"))
                 WriteLine("Meta.Filters.Add<TimeFilter>();");
@@ -1538,7 +1538,7 @@ public class EntityBuilder : ClassBuilder
         }
     }
 
-    static String[] _validExcludes = ["CreateUser", "CreateUserID", "CreateTime", "CreateIP", "UpdateUser", "UpdateUserID", "UpdateTime", "UpdateIP", "Remark", "TraceId"];
+    static String[] _validExcludes = ["CreateUser", "CreateUserId", "CreateTime", "CreateIP", "UpdateUser", "UpdateUserId", "UpdateTime", "UpdateIP", "Remark", "TraceId"];
     /// <summary>数据验证</summary>
     protected virtual void BuildValid()
     {
@@ -1603,7 +1603,7 @@ public class EntityBuilder : ClassBuilder
             }
 
             // 处理当前已登录用户信息
-            cs = Table.Columns.Where(e => e.DataType == typeof(Int32) && e.Name.EqualIgnoreCase("CreateUserID", "UpdateUserID")).ToArray();
+            cs = Table.Columns.Where(e => e.DataType == typeof(Int32) && e.Name.EqualIgnoreCase("CreateUserId", "UpdateUserId")).ToArray();
             if (cs.Length > 0)
             {
                 WriteLine();
@@ -1613,7 +1613,7 @@ public class EntityBuilder : ClassBuilder
                 WriteLine("{");
                 foreach (var item in cs)
                 {
-                    if (item.Name.EqualIgnoreCase("CreateUserID"))
+                    if (item.Name.EqualIgnoreCase("CreateUserId"))
                         WriteLine("if (method == DataMethod.Insert && !Dirtys[{0}]) {1} = user.ID;", NameOf(item.Name), item.Name);
                     else
                         WriteLine("if (!Dirtys[{0}]) {1} = user.ID;", NameOf(item.Name), item.Name);

@@ -54,7 +54,7 @@ public partial class LogModel : ILog
     public String? CreateUser { get; set; }
 
     /// <summary>创建用户</summary>
-    public Int32 CreateUserID { get; set; }
+    public Int32 CreateUserId { get; set; }
 
     /// <summary>创建地址</summary>
     public String? CreateIP { get; set; }
@@ -85,7 +85,7 @@ public partial class LogModel : ILog
         Ex6 = model.Ex6;
         TraceId = model.TraceId;
         CreateUser = model.CreateUser;
-        CreateUserID = model.CreateUserID;
+        CreateUserId = model.CreateUserId;
         CreateIP = model.CreateIP;
         CreateTime = model.CreateTime;
         Remark = model.Remark;

@@ -134,7 +134,7 @@ namespace XUnitTest.XCode.TestEntity
         /// <summary>根据用户编号查找</summary>
         /// <param name="createUserId">用户编号</param>
         /// <returns>实体列表</returns>
-        public static IList<Log2> FindAllByCreateUserID(Int32 createUserId)
+        public static IList<Log2> FindAllByCreateUserId(Int32 createUserId)
         {
             // 实体缓存
             if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.CreateUserId == createUserId);

@@ -60,7 +60,7 @@ public partial interface IParameter
     String? CreateUser { get; set; }
 
     /// <summary>创建用户</summary>
-    Int32 CreateUserID { get; set; }
+    Int32 CreateUserId { get; set; }
 
     /// <summary>创建地址</summary>
     String? CreateIP { get; set; }
@@ -72,7 +72,7 @@ public partial interface IParameter
     String? UpdateUser { get; set; }
 
     /// <summary>更新用户</summary>
-    Int32 UpdateUserID { get; set; }
+    Int32 UpdateUserId { get; set; }
 
     /// <summary>更新地址</summary>
     String? UpdateIP { get; set; }

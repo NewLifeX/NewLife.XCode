@@ -19,7 +19,7 @@ namespace XCode.Membership666;
 [Description("成员日志")]
 [BindIndex("IX_MemberLog_Action_Category_ID", false, "Action,Category,ID")]
 [BindIndex("IX_MemberLog_Category_LinkID_ID", false, "Category,LinkID,ID")]
-[BindIndex("IX_MemberLog_CreateUserID_ID", false, "CreateUserID,ID")]
+[BindIndex("IX_MemberLog_CreateUserId_ID", false, "CreateUserId,ID")]
 [BindTable("MemberLog", Description = "成员日志", ConnName = "Log", DbType = DatabaseType.None)]
 public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
 {
@@ -151,14 +151,14 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
     [BindColumn("CreateUser", "创建者", "")]
     public String? CreateUser { get => _CreateUser; set { if (OnPropertyChanging("CreateUser", value)) { _CreateUser = value; OnPropertyChanged("CreateUser"); } } }
 
-    private Int32 _CreateUserID;
+    private Int32 _CreateUserId;
     /// <summary>创建用户</summary>
     [Category("扩展")]
     [DisplayName("创建用户")]
     [Description("创建用户")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("CreateUserID", "创建用户", "")]
-    public Int32 CreateUserID { get => _CreateUserID; set { if (OnPropertyChanging("CreateUserID", value)) { _CreateUserID = value; OnPropertyChanged("CreateUserID"); } } }
+    [BindColumn("CreateUserId", "创建用户", "")]
+    public Int32 CreateUserId { get => _CreateUserId; set { if (OnPropertyChanging("CreateUserId", value)) { _CreateUserId = value; OnPropertyChanged("CreateUserId"); } } }
 
     private String? _CreateIP;
     /// <summary>创建地址</summary>
@@ -206,7 +206,7 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
         Ex6 = model.Ex6;
         TraceId = model.TraceId;
         CreateUser = model.CreateUser;
-        CreateUserID = model.CreateUserID;
+        CreateUserId = model.CreateUserId;
         CreateIP = model.CreateIP;
         CreateTime = model.CreateTime;
         Remark = model.Remark;
@@ -236,7 +236,7 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
             "Ex6" => _Ex6,
             "TraceId" => _TraceId,
             "CreateUser" => _CreateUser,
-            "CreateUserID" => _CreateUserID,
+            "CreateUserId" => _CreateUserId,
             "CreateIP" => _CreateIP,
             "CreateTime" => _CreateTime,
             "Remark" => _Remark,
@@ -261,7 +261,7 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
                 case "Ex6": _Ex6 = value?.ToString(); break;
                 case "TraceId": _TraceId = value?.ToString(); break;
                 case "CreateUser": _CreateUser = value?.ToString(); break;
-                case "CreateUserID": _CreateUserID = value.ToInt(); break;
+                case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateIP": _CreateIP = value?.ToString(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "Remark": _Remark = value?.ToString(); break;
@@ -274,10 +274,10 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
     #region 关联映射
     /// <summary>创建用户</summary>
     [XmlIgnore, IgnoreDataMember, ScriptIgnore]
-    public User? MyCreateUser => Extends.Get(nameof(MyCreateUser), k => User.FindByID(CreateUserID));
+    public User? MyCreateUser => Extends.Get(nameof(MyCreateUser), k => User.FindByID(CreateUserId));
 
     /// <summary>创建用户</summary>
-    [Map(nameof(CreateUserID), typeof(User), "ID")]
+    [Map(nameof(CreateUserId), typeof(User), "ID")]
     [Category("扩展")]
     public String? CreateUserName => MyCreateUser?.ToString();
 
@@ -321,11 +321,11 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
     /// <summary>根据创建用户查找</summary>
     /// <param name="createUserId">创建用户</param>
     /// <returns>实体列表</returns>
-    public static IList<MemberLog> FindAllByCreateUserID(Int32 createUserId)
+    public static IList<MemberLog> FindAllByCreateUserId(Int32 createUserId)
     {
         if (createUserId < 0) return [];
 
-        return FindAll(_.CreateUserID == createUserId);
+        return FindAll(_.CreateUserId == createUserId);
     }
 
     /// <summary>根据数据分区查找</summary>
@@ -358,7 +358,7 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
         if (!category.IsNullOrEmpty()) exp &= _.Category == category;
         if (!action.IsNullOrEmpty()) exp &= _.Action == action;
         if (linkId >= 0) exp &= _.LinkID == linkId;
-        if (createUserId >= 0) exp &= _.CreateUserID == createUserId;
+        if (createUserId >= 0) exp &= _.CreateUserId == createUserId;
         if (success != null) exp &= _.Success == success;
         exp &= _.Ds.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -434,7 +434,7 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
         public static readonly Field CreateUser = FindByName("CreateUser");
 
         /// <summary>创建用户</summary>
-        public static readonly Field CreateUserID = FindByName("CreateUserID");
+        public static readonly Field CreateUserId = FindByName("CreateUserId");
 
         /// <summary>创建地址</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
@@ -497,7 +497,7 @@ public partial class MemberLog : IMemberLog, IEntity<IMemberLog>
         public const String CreateUser = "CreateUser";
 
         /// <summary>创建用户</summary>
-        public const String CreateUserID = "CreateUserID";
+        public const String CreateUserId = "CreateUserId";
 
         /// <summary>创建地址</summary>
         public const String CreateIP = "CreateIP";

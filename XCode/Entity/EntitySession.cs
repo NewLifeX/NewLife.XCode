@@ -551,13 +551,13 @@ public class EntitySession<[DynamicallyAccessedMembers(DynamicallyAccessedMember
 
     /// <summary>表实际是否存在</summary>
     /// <returns>存在返回 true；无法判断时按存在处理，避免误删缓存</returns>
+    /// <remarks>使用 DAL.TableNames 缓存，避免每个实体计数检查都全量查询一次 sqlite_master；表被外部删除时依赖缓存过期感知</remarks>
     private Boolean TableExists()
     {
         try
         {
             // 元数据可能带库名前缀（如 [main].[Role2]），这里按“物理表名出现在表名列表里”判断
-            var names = Dal.GetTableNames();
-            return names.Any(e => e.EndsWith(FormatedTableName, StringComparison.OrdinalIgnoreCase));
+            return Dal.TableNames.Any(e => e.EndsWith(FormatedTableName, StringComparison.OrdinalIgnoreCase));
         }
         catch
         {

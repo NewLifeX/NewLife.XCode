@@ -397,9 +397,21 @@ partial class DAL
 
         GetCache()?.Clear();
 
+        // DDL 可能改变了表清单（建表/删表/改名），让表名缓存立即失效，避免 TableExists 误判
+        if (k1 is String sqlText && IsDdl(sqlText)) _cache.Remove($"tableNames:{ConnName}");
+
         Interlocked.Increment(ref _ExecuteTimes);
 
         return rs;
+    }
+
+    /// <summary>判断是否为会改变表清单的 DDL 语句</summary>
+    private static Boolean IsDdl(String sql)
+    {
+        if (sql.IsNullOrEmpty()) return false;
+
+        var head = sql.TrimStart();
+        return head.StartsWithIgnoreCase("Create Table", "Drop Table", "Alter Table", "Rename Table");
     }
 
 #if NETCOREAPP

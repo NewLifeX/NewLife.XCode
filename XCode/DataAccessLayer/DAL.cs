@@ -876,6 +876,13 @@ public partial class DAL
             }
 
             Db.CreateMetaData().SetTables(Db.EffectiveMigration, tables);
+
+            // 登记已检查的表。CheckModel 依据它判断“是否需要再检查”，
+            // 否则同一张表在一次启动中会被反复走完整的表结构检查（重复查询 sqlite_master）
+            foreach (var item in tables)
+            {
+                CheckAndAdd(item.TableName);
+            }
         }
         catch (Exception ex)
         {

@@ -117,7 +117,13 @@ public partial class Role : LogEntity<Role>, IRole, ITenantScope
                 role.Set(menu.Id, PermissionFlags.Detail);
             }
         }
-        list.Save();
+
+        // 只保存权限真正发生变化的角色。Role.Update 会先调用 SavePermission 刷新权限字段，
+        // 若无条件整体保存，每个角色都会产生一次只有 UpdateTime 变化的空写
+        foreach (var role in list)
+        {
+            if (((IEntity)role).HasDirty) role.Update();
+        }
 
         // 系统角色
         var sys = list.Where(e => e.IsSystem).OrderBy(e => e.Id).FirstOrDefault();
@@ -465,7 +471,7 @@ public partial class Role : LogEntity<Role>, IRole, ITenantScope
         if (ps.Count <= 0)
         {
             //Permission = null;
-            SetItem(__.Permission, null);
+            if (!Permission.IsNullOrEmpty()) SetItem(__.Permission, null);
             return;
         }
 
@@ -480,7 +486,10 @@ public partial class Role : LogEntity<Role>, IRole, ITenantScope
             if (sb.Length > 0) sb.Append(',');
             sb.AppendFormat("{0}#{1}", item.Key, (Int32)item.Value);
         }
-        SetItem(__.Permission, sb.Return(true));
+        var str = sb.Return(true);
+
+        // 权限内容没有变化时不标记脏数据，否则每次 Update/Save 都会刷新 UpdateTime 产生一次空写
+        if (str != Permission) SetItem(__.Permission, str);
     }
 
     /// <summary>当前角色拥有的资源</summary>

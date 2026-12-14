@@ -79,6 +79,61 @@ EntityFilters.Global.Add<DataScopeFilter>();
 >
 > 兼容约定：`Meta.Interceptors` 是 `Meta.Filters` 的过时别名，`TimeInterceptor` 等空壳类也已标记 `[Obsolete]`，旧注册仍可运行但会给出编译警告；运行代码生成器即可把它们迁移为 `Meta.Filters.Add<TimeFilter>()` / `Meta.Filters.Add<TenantFilter>()`。
 
+### 3.1 租户与数据权限需要显式进入作用域
+
+`TenantFilter` 与 `DataScopeFilter` **默认不生效**，只有显式进入 `FilterScope` 作用域才会追加条件、补齐字段并校验归属；退出作用域即恢复。这样后台任务不会因为异步流上残留的 `TenantContext` 被隐式收窄。
+
+- **`EnterTenant(n)` 的 n 就是租户号**：`n > 0` 按该租户隔离，`n == 0` 是宿主（可见全部租户数据），`n < 0` 直接报错。进入时会覆盖 `TenantContext`。
+- 只打开开关、**沿用当前租户身份**时用 `EnterTenantFilter()`（Web 中间件常用：租户身份已由上游解析好）。
+
+```csharp
+// Web 请求边界：租户身份由中间件解析并写入上下文，这里只打开租户过滤开关
+using var tenantScope = FilterScope.EnterTenantFilter();
+//! DataScopeContext.Create 会读取用户角色，而角色解析依赖租户上下文，必须在打开租户过滤之后创建
+using var dataScope = FilterScope.EnterDataScope(DataScopeContext.Create(user));
+await _next(context);
+
+// 后台任务按指定租户处理数据：租户与数据权限都要显式打开
+//! 单独 EnterTenant 只启用租户过滤；数据权限未启用时按用户/部门过滤的实体不再追加条件
+using (FilterScope.EnterAll(tenantId))
+{
+    var list = Order.FindAll();
+}
+
+// 宿主（tenantId=0）下仍需要数据权限：两个作用域都要进入
+using (FilterScope.EnterTenant(0))
+using (FilterScope.EnterDataScope(DataScopeContext.Current))
+{
+    var list = Order.FindAll();
+}
+
+// 超级管理员等需要跳过数据权限时：进入租户作用域后只退出数据权限
+using (FilterScope.EnterTenant(tenantId))
+using (FilterScope.Exit(FilterKinds.DataScope))
+{
+    // 只按租户过滤，不按用户/部门过滤
+}
+
+// 临时关闭某一类过滤（离开作用域后恢复）
+using (FilterScope.Exit(FilterKinds.Tenant)) { }
+```
+
+- `EnterTenant(tenantId)`：`>= 0` 一律写入 `TenantContext`（0 为宿主），负数抛 `ArgumentOutOfRangeException`。
+- `EnterTenantFilter()`：只打开租户过滤，不改写身份。
+- `EnterDataScope(context)`：上下文不为 null 时写入 `DataScopeContext`；为 null 时沿用外层上下文，没有则按当前登录用户创建（`ManageProvider.User == null` 时为空，数据权限过滤器不生效）。
+- 作用域支持嵌套：后进入的作用域只追加种类，退出时逐层恢复。`Exit/ExitAll` 退出作用域并在释放时恢复。
+- **自动过滤看开关，显式调用不看开关**：作用域外直接调用 `ApplyTenant/ApplyScope/ApplyDataScope/GetFilter` 仍按上下文显式追加条件，这是"我明确要过滤"的表达。
+
+#### 三套"放开"手段的分工
+
+| 手段 | 作用 | 典型场景 |
+|---|---|---|
+| `FilterScope.ExitAll()` | 临时退出租户与数据权限作用域，读原始数据 | 实体缓存/单对象缓存加载、整表预热 |
+| `FilterScope.Exit(kind)` | 本次不启用某一类自动过滤 | 后台任务临时跨租户查询 |
+| `FilterScope.EnterTenant(0)` | 进入宿主，可见全部租户数据 | 管理后台、跨租户统计 |
+| `EntityFilterScope.Suppress<T>()` | 本次不执行某个过滤器（含软删除、审计等全部过滤器） | 缓存整表加载、系统维护写数据 |
+| `EntityFilterScope.SuppressAll()` | 不执行任何过滤器，应急手段 | 仅在无法用上面两种表达时使用 |
+
 执行顺序：
 
 ```

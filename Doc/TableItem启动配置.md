@@ -301,11 +301,12 @@ public class TenantMiddleware
         // 从请求头获取租户ID
         var tenantId = context.Request.Headers["X-Tenant-ID"].FirstOrDefault();
         
+        // 生产环境应先校验租户编号为正整数且属于当前用户，无效时直接拒绝，避免越权读取其它租户数据
+        //! EnterTenant 会写入租户上下文：0 是宿主，正数是该租户，负数直接报错
+        using var scope = FilterScope.EnterTenant(tenantId.ToInt());
+
         if (!String.IsNullOrEmpty(tenantId))
         {
-            // 设置到 XCode 租户上下文
-            TenantContext.Current = new TenantContext { TenantId = tenantId.ToInt() };
-            
             // 临时修改连接名（需要在请求结束后恢复）
             var connName = $"Tenant_{tenantId}";
             User.Meta.ConnName = connName;
@@ -415,11 +416,12 @@ public class TenantMiddleware
     {
         var tenantId = context.Request.Headers["X-Tenant-ID"].FirstOrDefault();
         
+        // 生产环境应先校验租户编号为正整数且属于当前用户，无效时直接拒绝，避免越权读取其它租户数据
+        //! EnterTenant 会写入租户上下文：0 是宿主，正数是该租户，负数直接报错
+        using var scope = FilterScope.EnterTenant(tenantId.ToInt());
+
         if (!String.IsNullOrEmpty(tenantId))
         {
-            // 设置到 XCode 租户上下文
-            TenantContext.Current = new TenantContext { TenantId = tenantId.ToInt() };
-            
             var connName = $"Tenant_{tenantId}";
             User.Meta.ConnName = connName;
             Order.Meta.ConnName = connName;
@@ -444,6 +446,10 @@ public class TenantMiddleware
 ---
 
 ## 注意事项
+
+### 0. 租户过滤需要进入作用域
+
+`TenantFilter` 默认不生效。中间件解析出租户后用 `FilterScope.EnterTenant(tenantId)` 进入作用域（0 为宿主，正数为该租户，负数报错）；租户身份已由上游设置、只想打开开关时用 `FilterScope.EnterTenantFilter()`。Web 请求内还需要数据权限时用 `FilterScope.EnterDataScope(...)`。释放作用域即恢复；未进入作用域时查询不会自动追加 `TenantId` 条件。
 
 ### 1. 调用时机
 

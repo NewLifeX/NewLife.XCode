@@ -176,10 +176,11 @@ var menus = User.Current?.GetMenus();
 - 写入时自动填充 `TenantId`
 
 ```csharp
-// 设置当前租户上下文（在中间件/过滤器中）
-TenantContext.Current = new TenantContext { TenantId = 1002 };
+// 进入租户作用域（在中间件/过滤器中），同时写入租户上下文
+using var scope = FilterScope.EnterTenant(1002);
 ```
 
+> 租户过滤只在 `FilterScope` 作用域内生效，后台任务不会因为异步流残留的租户上下文被隐式收窄。
 ---
 
 ## 7. 字典参数（Parameter）

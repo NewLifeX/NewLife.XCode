@@ -168,7 +168,7 @@ public class EntityFilterTests : IDisposable
             new TenantFilter(),
             new DelegateFilter { Before = c => called++ },
         ];
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_171 = FilterScope.EnterTenant(1);
 
         // 插入校验会补齐租户
         var entity = new FilterTestEntity { Name = "valid", UserId = 1 };
@@ -280,11 +280,11 @@ public class EntityFilterTests : IDisposable
         Assert.NotNull(FilterTestEntity.FindByKey(item.Id));
 
         // 租户不匹配时，主键查询在结果阶段被过滤
-        TenantContext.Current = new TenantContext { TenantId = 2 };
+        using var __tenant_283 = FilterScope.EnterTenant(2);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
         Assert.Null(FilterTestEntity.FindByKey(item.Id));
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_287 = FilterScope.EnterTenant(1);
         Assert.NotNull(FilterTestEntity.FindByKey(item.Id));
     }
 
@@ -303,7 +303,7 @@ public class EntityFilterTests : IDisposable
         var t2 = new FilterTestEntity { Name = "same", TenantId = 2, UserId = 2 };
         t2.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_306 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         Assert.Equal(1, FilterTestEntity.Delete(FilterTestEntity._.Name == "same"));
@@ -323,7 +323,7 @@ public class EntityFilterTests : IDisposable
         var u2 = new FilterTestEntity { Name = "u2", TenantId = 1, UserId = 2 };
         u2.Insert();
 
-        DataScopeContext.Current = new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 };
+        using var __scope_326 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 });
         FilterTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         Assert.Equal(1, FilterTestEntity.Delete(FilterTestEntity._.TenantId == 1));
@@ -343,7 +343,7 @@ public class EntityFilterTests : IDisposable
         var t2 = new FilterTestEntity { Name = "same", TenantId = 2, UserId = 2 };
         t2.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_346 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         Assert.Equal(0, FilterTestEntity.Update("Name='changed'", $"Id={t2.Id}"));
@@ -362,7 +362,7 @@ public class EntityFilterTests : IDisposable
         var t2 = new FilterTestEntity { Name = "same", TenantId = 2, UserId = 2 };
         t2.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_365 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         Assert.Equal(1, FilterTestEntity.Delete("Name='same'"));
@@ -382,7 +382,7 @@ public class EntityFilterTests : IDisposable
         var t2 = new FilterTestEntity { Name = "same", TenantId = 2, UserId = 2 };
         t2.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_385 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         Assert.Equal(1, FilterTestEntity.Update(["Name"], ["changed"], ["Id"], [t2.Id]));
@@ -396,7 +396,7 @@ public class EntityFilterTests : IDisposable
     [Fact(DisplayName = "原始SQL查询在租户过滤下直接拒绝")]
     public void Query_RawSql_Aborts()
     {
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_399 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         Assert.Throws<XCodeException>(() => FilterTestEntity.FindAll("Select * From FilterTestEntity"));
@@ -416,7 +416,7 @@ public class EntityFilterTests : IDisposable
         var u2 = new FilterTestEntity { Name = "u2", TenantId = 1, UserId = 2 };
         u2.Insert();
 
-        DataScopeContext.Current = new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 };
+        using var __scope_419 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 });
         FilterTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         Assert.Equal(1, FilterTestEntity.Update(["Name"], ["changed"], ["Id"], [u2.Id]));
@@ -433,7 +433,7 @@ public class EntityFilterTests : IDisposable
         var existing = new FilterTestEntity { Name = "t2", TenantId = 2, UserId = 1 };
         existing.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_436 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         var entity = new FilterTestEntity { Id = existing.Id, Name = "hijack", TenantId = 0, UserId = 1 };
@@ -450,8 +450,8 @@ public class EntityFilterTests : IDisposable
     [Fact(DisplayName = "静态条件插入直接执行，不经过过滤器")]
     public void ConditionInsert_BypassesFilters()
     {
-        TenantContext.Current = new TenantContext { TenantId = 1 };
-        DataScopeContext.Current = new DataScopeContext { UserId = 3, DataScope = DataScopes.仅本人 };
+        using var __tenant_453 = FilterScope.EnterTenant(1);
+        using var __scope_454 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 3, DataScope = DataScopes.仅本人 });
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter(), new DataScopeFilter()];
 
         Assert.Equal(1, FilterTestEntity.Insert(["Name", "UserId"], ["cond", 0]));
@@ -472,7 +472,7 @@ public class EntityFilterTests : IDisposable
             new DelegateFilter { Before = c => { if (c.Action == DataMethod.Insert && c.Entities is { Count: 2 }) count++; } },
         ];
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_475 = FilterScope.EnterTenant(1);
 
         var list = new List<FilterTestEntity>
         {
@@ -501,7 +501,7 @@ public class EntityFilterTests : IDisposable
             new DelegateFilter { Before = c => { if (c.Action == DataMethod.Insert) count++; } },
         ];
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_504 = FilterScope.EnterTenant(1);
 
         var list = new List<FilterTestEntity>
         {
@@ -745,7 +745,7 @@ public class EntityFilterTests : IDisposable
         new FilterTestEntity { Name = "t1", TenantId = 1, UserId = 1 }.Insert();
         new FilterTestEntity { Name = "t2", TenantId = 2, UserId = 2 }.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_748 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         var list = FilterTestEntity.FindAll();
@@ -792,7 +792,7 @@ public class EntityFilterTests : IDisposable
         new FilterTestEntity { Name = "t1", TenantId = 1, UserId = 1 }.Insert();
         new FilterTestEntity { Name = "t2", TenantId = 2, UserId = 2 }.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_795 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         var list = FilterTestEntity.FindAllWithCache();
@@ -802,7 +802,7 @@ public class EntityFilterTests : IDisposable
         Assert.Single(FilterTestEntity.FindAll());
 
         // 跨租户上下文可见自己的数据，缓存未被污染
-        TenantContext.Current = new TenantContext { TenantId = 2 };
+        using var __tenant_805 = FilterScope.EnterTenant(2);
         var list2 = FilterTestEntity.FindAllWithCache();
         Assert.Single(list2);
         Assert.Equal(2, list2[0].TenantId);
@@ -816,7 +816,7 @@ public class EntityFilterTests : IDisposable
         var t2 = new FilterTestEntity { Name = "k2", TenantId = 2, UserId = 2 };
         t2.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_819 = FilterScope.EnterTenant(1);
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
 
         var mine = FilterTestEntity.FindByKeyWithCache(t1.Id);
@@ -832,7 +832,7 @@ public class EntityFilterTests : IDisposable
         new FilterTestEntity { Name = "m1", TenantId = 1, UserId = 1 }.Insert();
         new FilterTestEntity { Name = "m2", TenantId = 1, UserId = 2 }.Insert();
 
-        DataScopeContext.Current = new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 };
+        using var __scope_835 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 });
         FilterTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         var list = FilterTestEntity.FindAllWithCache();
@@ -849,7 +849,7 @@ public class EntityFilterTests : IDisposable
         new FilterTestEntity { Name = "u1", TenantId = 1, UserId = 1 }.Insert();
         new FilterTestEntity { Name = "u2", TenantId = 1, UserId = 2 }.Insert();
 
-        DataScopeContext.Current = new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 };
+        using var __scope_852 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 });
         FilterTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         var list = FilterTestEntity.FindAll();
@@ -864,7 +864,7 @@ public class EntityFilterTests : IDisposable
         var own = new FilterTestEntity { Name = "u2", TenantId = 1, UserId = 2 };
         own.Insert();
 
-        DataScopeContext.Current = new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 };
+        using var __scope_867 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 });
         FilterTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         var entity = new FilterTestEntity { Id = own.Id, Name = "changed", TenantId = 1, UserId = 2 };
@@ -875,7 +875,7 @@ public class EntityFilterTests : IDisposable
     [Fact(DisplayName = "数据权限插入自动填充用户")]
     public void DataScopeFilter_Insert_FillsUser()
     {
-        DataScopeContext.Current = new DataScopeContext { UserId = 3, DataScope = DataScopes.仅本人 };
+        using var __scope_878 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 3, DataScope = DataScopes.仅本人 });
         FilterTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         var entity = new FilterTestEntity { Name = "auto", TenantId = 1 };
@@ -890,8 +890,8 @@ public class EntityFilterTests : IDisposable
     public void CreateFilter_FillsTenantAndUser()
     {
         FilterTestEntity.Meta.Filters.Items = [new TenantFilter(), new DataScopeFilter()];
-        TenantContext.Current = new TenantContext { TenantId = 9 };
-        DataScopeContext.Current = new DataScopeContext { UserId = 7, DataScope = DataScopes.仅本人 };
+        using var __tenant_893 = FilterScope.EnterTenant(9);
+        using var __scope_894 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 7, DataScope = DataScopes.仅本人 });
 
         var entity = (FilterTestEntity)FilterTestEntity.Meta.Factory.Create(true);
 
@@ -908,7 +908,7 @@ public class EntityFilterTests : IDisposable
             new FilterTestEntity { Name = "t2", TenantId = 2, UserId = 2 }.Insert();
         }
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_911 = FilterScope.EnterTenant(1);
         var legacy = new TenantInterceptor();
         FilterTestEntity.Meta.Filters.Add(legacy);
         WaitForFilter<TenantFilter>();
@@ -933,7 +933,7 @@ public class EntityFilterTests : IDisposable
         var t2 = new FilterTestEntity { Name = "t2", TenantId = 2, UserId = 2 };
         t2.Insert();
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_936 = FilterScope.EnterTenant(1);
         var legacy = new TenantInterceptor();
         FilterTestEntity.Meta.Filters.Add(legacy);
         WaitForFilter<TenantFilter>();
@@ -950,7 +950,7 @@ public class EntityFilterTests : IDisposable
     [Fact(DisplayName = "旧租户拦截器适配后越权插入抛异常")]
     public void LegacyTenantInterceptor_ViolationThrows()
     {
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_953 = FilterScope.EnterTenant(1);
         var legacy = new TenantInterceptor();
         FilterTestEntity.Meta.Filters.Add(legacy);
         WaitForFilter<TenantFilter>();
@@ -967,7 +967,7 @@ public class EntityFilterTests : IDisposable
     [Fact(DisplayName = "旧数据权限拦截器注册后自动补齐创建用户")]
     public void LegacyDataScopeInterceptor_AutoRegistersAndFillsCreate()
     {
-        DataScopeContext.Current = new DataScopeContext { UserId = 5, DataScope = DataScopes.仅本人 };
+        using var __scope_970 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 5, DataScope = DataScopes.仅本人 });
         var legacy = new DataScopeInterceptor();
         FilterTestEntity.Meta.Filters.Add(legacy);
         WaitForFilter<DataScopeFilter>();
@@ -987,7 +987,7 @@ public class EntityFilterTests : IDisposable
             new FilterTestEntity { Name = "t2", TenantId = 2, UserId = 2 }.Insert();
         }
 
-        TenantContext.Current = new TenantContext { TenantId = 1 };
+        using var __tenant_990 = FilterScope.EnterTenant(1);
         var legacy = new TenantInterceptor();
         FilterTestEntity.Meta.Filters.Add(legacy);
         WaitForFilter<TenantFilter>();

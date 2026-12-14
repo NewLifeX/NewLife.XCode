@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 using NewLife;
 using XCode;
@@ -225,13 +226,13 @@ public class DataScopeTests : IDisposable
     public async Task DataScopeContext_Current_ThreadIsolation()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext { UserId = 1 };
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext { UserId = 1 });
         var thread2UserId = 0;
 
         // Act
         var task = Task.Run(() =>
         {
-            DataScopeContext.Current = new DataScopeContext { UserId = 2 };
+            using var __scope = FilterScope.EnterDataScope(new DataScopeContext { UserId = 2 });
             thread2UserId = DataScopeContext.Current?.UserId ?? 0;
         });
         await task;
@@ -264,7 +265,7 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDataScope_SystemRole_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext { DataScope = DataScopes.全部 };
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext { DataScope = DataScopes.全部 });
         var entity = new DataScopeTestEntity { UserId = 999, DepartmentId = 888 };
 
         // Act
@@ -279,11 +280,11 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDataScope_SelfOnly_OwnData_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DataScope = DataScopes.仅本人
-        };
+        });
         var entity = new DataScopeTestEntity { UserId = 100, DepartmentId = 200 };
 
         // Act
@@ -298,11 +299,11 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDataScope_SelfOnly_OthersData_ReturnsFalse()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DataScope = DataScopes.仅本人
-        };
+        });
         var entity = new DataScopeTestEntity { UserId = 999, DepartmentId = 200 };
 
         // Act
@@ -317,13 +318,13 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDataScope_Department_SameDept_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [200]
-        };
+        });
         var entity = new DataScopeTestEntity { UserId = 999, DepartmentId = 200 };
 
         // Act
@@ -338,13 +339,13 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDataScope_Department_DiffDept_ReturnsFalse()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [200]
-        };
+        });
         var entity = new DataScopeTestEntity { UserId = 999, DepartmentId = 300 };
 
         // Act
@@ -374,7 +375,7 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IUserScope_SystemRole_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext { DataScope = DataScopes.全部 };
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext { DataScope = DataScopes.全部 });
         var entity = new UserScopeTestEntity { UserId = 999 };
 
         // Act
@@ -389,11 +390,11 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IUserScope_OwnData_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DataScope = DataScopes.仅本人
-        };
+        });
         var entity = new UserScopeTestEntity { UserId = 100 };
 
         // Act
@@ -408,11 +409,11 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IUserScope_OthersData_ReturnsFalse()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DataScope = DataScopes.仅本人
-        };
+        });
         var entity = new UserScopeTestEntity { UserId = 999 };
 
         // Act
@@ -442,7 +443,7 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDepartmentScope_SystemRole_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext { DataScope = DataScopes.全部 };
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext { DataScope = DataScopes.全部 });
         var entity = new DepartmentScopeTestEntity { DepartmentId = 999 };
 
         // Act
@@ -457,12 +458,12 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDepartmentScope_AccessibleDept_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [200, 201, 202]
-        };
+        });
         var entity = new DepartmentScopeTestEntity { DepartmentId = 201 };
 
         // Act
@@ -477,12 +478,12 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDepartmentScope_InaccessibleDept_ReturnsFalse()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [200]
-        };
+        });
         var entity = new DepartmentScopeTestEntity { DepartmentId = 300 };
 
         // Act
@@ -497,12 +498,12 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_CanAccess_IDepartmentScope_NullAccessibleDepts_ReturnsTrue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = null
-        };
+        });
         var entity = new DepartmentScopeTestEntity { DepartmentId = 300 };
 
         // Act
@@ -730,11 +731,11 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_ApplyDataScope_WithContext_AddsCondition()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 123,
             DataScope = DataScopes.仅本人
-        };
+        });
         var where = new WhereExpression();
 
         // Act
@@ -766,11 +767,11 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_ApplyDataScope_SystemRole_DoesNotAddCondition()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 123,
             DataScope = DataScopes.全部
-        };
+        });
         var where = new WhereExpression();
 
         // Act
@@ -785,13 +786,13 @@ public class DataScopeTests : IDisposable
     public void DataScopeHelper_ApplyDataScope_DepartmentScope_AddsDeptCondition()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 123,
             DepartmentId = 456,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [456]
-        };
+        });
         var where = new WhereExpression();
 
         // Act
@@ -825,11 +826,11 @@ public class DataScopeTests : IDisposable
     {
         // Arrange
         TenantContext.Current = new TenantContext { TenantId = 100 };
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 123,
             DataScope = DataScopes.仅本人
-        };
+        });
         var where = new WhereExpression();
 
         // Act
@@ -840,6 +841,219 @@ public class DataScopeTests : IDisposable
         // 应同时包含租户和用户条件
         Assert.Contains("TenantId", sql);
         Assert.Contains("UserId", sql);
+    }
+    #endregion
+
+    #region FilterScope 显式作用域测试
+    [Fact]
+    [DisplayName("EnterAll 默认启用数据权限过滤")]
+    public void FilterScope_EnterAll_EnablesBothKinds()
+    {
+        using (FilterScope.EnterAll(10))
+        {
+            Assert.True(FilterScope.IsTenantActive);
+            Assert.True(FilterScope.IsDataScopeActive);
+        }
+
+        Assert.False(FilterScope.IsAnyActive);
+    }
+
+    [Fact]
+    [DisplayName("进入全部作用域后只退出数据权限，租户过滤保留")]
+    public void FilterScope_EnterAll_ExitDataScope_OnlyTenant()
+    {
+        using var all = FilterScope.EnterAll(10);
+
+        using (FilterScope.Exit(FilterKinds.DataScope))
+        {
+            Assert.True(FilterScope.IsTenantActive);
+            Assert.False(FilterScope.IsDataScopeActive);
+        }
+
+        Assert.True(FilterScope.IsDataScopeActive);
+    }
+
+    [Fact]
+    [DisplayName("进入正数租户作用域覆盖外层租户且退出后恢复")]
+    public void FilterScope_EnterTenant_OverridesOuterTenant_AndRestores()
+    {
+        using var outer = FilterScope.EnterTenant(41);
+
+        // Act
+        using (FilterScope.EnterTenant(10))
+        {
+            Assert.Equal(10, TenantContext.CurrentId);
+            Assert.True(FilterScope.IsTenantActive);
+        }
+
+        // Assert
+        Assert.Equal(41, TenantContext.CurrentId);
+        Assert.True(FilterScope.IsTenantActive);
+    }
+
+    [Fact]
+    [DisplayName("EnterTenant 零租户进入宿主，不追加租户条件，退出后恢复外层租户")]
+    public void FilterScope_Zero_IsHostScope()
+    {
+        using var outer = FilterScope.EnterTenant(41);
+
+        // Act：0 表示宿主，可见全部租户数据，并覆盖外层租户身份
+        using (FilterScope.EnterTenant(0))
+        {
+            Assert.Equal(0, TenantContext.CurrentId);
+            Assert.True(FilterScope.IsTenantActive);
+            Assert.True(new WhereExpression().ApplyTenant<TenantAndDataScopeTestEntity>().IsEmpty);
+        }
+
+        // Assert：退出后恢复外层租户
+        Assert.Equal(41, TenantContext.CurrentId);
+        Assert.True(FilterScope.IsTenantActive);
+    }
+
+    [Fact]
+    [DisplayName("EnterTenantFilter 只开启过滤，沿用外层租户身份")]
+    public void FilterScope_EnterTenantFilter_KeepsIdentity()
+    {
+        using var outer = FilterScope.EnterTenant(41);
+
+        using (FilterScope.EnterTenantFilter())
+        {
+            Assert.Equal(41, TenantContext.CurrentId);
+            Assert.True(FilterScope.IsTenantActive);
+        }
+
+        Assert.Equal(41, TenantContext.CurrentId);
+        Assert.True(FilterScope.IsTenantActive);
+    }
+
+    [Fact]
+    [DisplayName("EnterTenant 负数租户直接报错")]
+    public void FilterScope_NegativeTenant_Throws()
+        => Assert.Throws<ArgumentOutOfRangeException>(() => FilterScope.EnterTenant(-1));
+
+    [Fact]
+    [DisplayName("EnterDataScope 无上下文时沿用已设置的上下文而不是清空")]
+    public void FilterScope_EnterDataScope_Null_KeepsExistingContext()
+    {
+        using var outer = FilterScope.EnterDataScope(new DataScopeContext { UserId = 42, DataScope = DataScopes.仅本人 });
+
+        using (FilterScope.EnterDataScope(null))
+        {
+            Assert.True(FilterScope.IsDataScopeActive);
+            Assert.Equal(42, DataScopeContext.Current?.UserId);
+        }
+
+        Assert.True(FilterScope.IsDataScopeActive);
+        Assert.Equal(42, DataScopeContext.Current?.UserId);
+    }
+
+    [Fact]
+    [DisplayName("EnterTenant 单独进入不启用数据权限过滤")]
+    public void FilterScope_EnterTenant_Only_DoesNotEnableDataScope()
+    {
+        using (FilterScope.EnterTenant(10))
+        {
+            Assert.True(FilterScope.IsTenantActive);
+            Assert.False(FilterScope.IsDataScopeActive);
+        }
+    }
+
+    [Fact]
+    [DisplayName("ExitAll 临时退出租户与数据权限，读取全部原始数据后恢复")]
+    public void FilterScope_ExitAll_SuspendsTenantAndDataScope()
+    {
+        using var outer = FilterScope.EnterAll(10);
+
+        using (FilterScope.ExitAll())
+        {
+            Assert.True(FilterScope.IsBypassed);
+            Assert.Equal(10, TenantContext.CurrentId);
+        }
+
+        Assert.True(FilterScope.IsTenantActive);
+        Assert.True(FilterScope.IsDataScopeActive);
+        Assert.False(FilterScope.IsBypassed);
+        Assert.Equal(10, TenantContext.CurrentId);
+    }
+
+    [Fact]
+    [DisplayName("重复进入同一作用域复用原有种类，空退出不分配")]
+    public void FilterScope_NestedSameKind_ReusesKinds()
+    {
+        using var outer = FilterScope.EnterAll(10);
+
+        using (FilterScope.EnterTenant(20))
+        {
+            Assert.True(FilterScope.IsTenantActive);
+            Assert.True(FilterScope.IsDataScopeActive);
+        }
+
+        using (FilterScope.Exit())
+        {
+            Assert.True(FilterScope.IsTenantActive);
+            Assert.True(FilterScope.IsDataScopeActive);
+        }
+    }
+
+    [Fact]
+    [DisplayName("嵌套进入数据权限作用域不顶掉租户作用域")]
+    public void FilterScope_NestedDataScope_KeepsTenantScope()
+    {
+        using var outer = FilterScope.EnterTenant(10);
+
+        // Act
+        using (FilterScope.EnterDataScope(new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 }))
+        {
+            Assert.True(FilterScope.IsTenantActive);
+            Assert.True(FilterScope.IsDataScopeActive);
+            Assert.Equal(10, TenantContext.CurrentId);
+        }
+
+        // Assert
+        Assert.True(FilterScope.IsTenantActive);
+        Assert.False(FilterScope.IsDataScopeActive);
+    }
+
+    [Fact]
+    [DisplayName("Exit 退出作用域后释放恢复")]
+    public void FilterScope_Disable_RestoresOnDispose()
+    {
+        using var outer = FilterScope.EnterAll(10);
+
+        // Act
+        using (FilterScope.Exit(FilterKinds.Tenant))
+        {
+            Assert.False(FilterScope.IsTenantActive);
+            Assert.True(FilterScope.IsDataScopeActive);
+        }
+
+        // Assert
+        Assert.True(FilterScope.IsTenantActive);
+    }
+
+    [Fact]
+    [DisplayName("结果阶段沿用前置阶段的权限快照")]
+    public void DataScopeFilter_OnExecuted_UsesSnapshot()
+    {
+        // Arrange
+        using var scope = FilterScope.EnterDataScope(new DataScopeContext { UserId = 100, DataScope = DataScopes.仅本人 });
+        var filter = new DataScopeFilter();
+        var mine = new DataScopeTestEntity { UserId = 100 };
+        var others = new DataScopeTestEntity { UserId = 200 };
+        var executing = new EntityContext { Action = DataMethod.FindAll, Factory = DataScopeTestEntity.Meta.Factory };
+
+        // Act 前置阶段记录快照，随后上下文切换为他人，后置仍按前置口径过滤
+        filter.OnExecuting(executing);
+        DataScopeContext.Current = new DataScopeContext { UserId = 200, DataScope = DataScopes.仅本人 };
+        var context = new EntityContext { Action = DataMethod.FindAll };
+        context.Items[DataScopeFilter.DecidedKey] = executing.Items[DataScopeFilter.DecidedKey];
+        context.Result = new List<IEntity> { mine, others };
+        filter.OnExecuted(context);
+
+        // Assert
+        var list = Assert.IsAssignableFrom<IEnumerable<IEntity>>(context.Result).ToList();
+        Assert.Single(list);
+        Assert.Same(mine, list[0]);
     }
     #endregion
 
@@ -863,11 +1077,11 @@ public class DataScopeTests : IDisposable
     public void FieldScopeHelper_MaskSensitiveFields_HasPermission_NoMask()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             ViewSensitive = true
-        };
+        });
         var entity = new FieldScopeTestEntity { UserId = 100, Password = "secret123" };
 
         // Act
@@ -882,11 +1096,11 @@ public class DataScopeTests : IDisposable
     public void FieldScopeHelper_MaskSensitiveFields_OwnData_NoMask()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             ViewSensitive = false
-        };
+        });
         var entity = new FieldScopeTestEntity { UserId = 100, Password = "secret123" };
 
         // Act
@@ -901,11 +1115,11 @@ public class DataScopeTests : IDisposable
     public void FieldScopeHelper_MaskSensitiveFields_NoPermission_Masks()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             ViewSensitive = false
-        };
+        });
         var entity = new FieldScopeTestEntity { UserId = 200, Password = "secret123" };
 
         // Act
@@ -920,11 +1134,11 @@ public class DataScopeTests : IDisposable
     public void FieldScopeHelper_MaskSensitiveFields_CustomMaskValue()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             ViewSensitive = false
-        };
+        });
         var entity = new FieldScopeTestEntity { UserId = 200, Password = "secret123" };
 
         // Act
@@ -956,11 +1170,11 @@ public class DataScopeTests : IDisposable
     public void FieldScopeHelper_MaskSensitiveFields_BatchMask()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             ViewSensitive = false
-        };
+        });
         var list = new List<FieldScopeTestEntity>
         {
             new() { UserId = 100, Password = "pass1" }, // 本人，不遮蔽
@@ -1113,7 +1327,7 @@ public class DataScopeTests : IDisposable
     public void Create_WithoutForEdit_DoesNotPrefill()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 };
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 });
         DataScopeTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         try
@@ -1137,7 +1351,7 @@ public class DataScopeTests : IDisposable
     public void Create_ForEdit_Prefills()
     {
         // Arrange
-        DataScopeContext.Current = new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 };
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 });
         DataScopeTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
 
         try
@@ -1206,12 +1420,12 @@ public class DataScopeTests : IDisposable
     {
         // Arrange
         var filter = new DataScopeFilter();
-        DataScopeContext.Current = new DataScopeContext
+        using var scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.仅本人
-        };
+        });
         var entity = new DataScopeTestEntity { UserId = 999, DepartmentId = 888 };
         entity.Name = "改动"; // 制造脏数据
         var context = new EntityContext { Action = DataMethod.Update, Entity = entity };
@@ -1229,13 +1443,13 @@ public class DataScopeTests : IDisposable
     {
         // Arrange
         var filter = new DataScopeFilter();
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [200]
-        };
+        });
         var entity = new DepartmentScopeTestEntity { DepartmentId = 999 };
         var context = new EntityContext { Action = DataMethod.Insert, Entity = entity };
 
@@ -1251,13 +1465,13 @@ public class DataScopeTests : IDisposable
     public void User_Filter_Department_And_SelfOnly()
     {
         // 本部门：按部门过滤
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [200]
-        };
+        });
         var deptFilter = DataScopeHelper.GetFilter<User>();
         Assert.NotNull(deptFilter);
         var deptSql = deptFilter!.ToString();
@@ -1265,12 +1479,12 @@ public class DataScopeTests : IDisposable
         Assert.Contains("200", deptSql);
 
         // 仅本人：按用户主键 Id 过滤
-        DataScopeContext.Current = new DataScopeContext
+        using var scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.仅本人
-        };
+        });
         var selfFilter = DataScopeHelper.GetFilter<User>();
         Assert.NotNull(selfFilter);
         var selfSql = selfFilter!.ToString();
@@ -1283,13 +1497,13 @@ public class DataScopeTests : IDisposable
     public void Log_Filter_Department_UsesCreateUserID()
     {
         // 日志表无部门列，本部门范围仍按创建用户过滤，不放大成同事数据
-        DataScopeContext.Current = new DataScopeContext
+        using var __scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.本部门,
             AccessibleDepartmentIds = [200]
-        };
+        });
         var filter = DataScopeHelper.GetFilter<Log>();
         Assert.NotNull(filter);
         var sql = filter!.ToString();
@@ -1302,12 +1516,12 @@ public class DataScopeTests : IDisposable
     public void Department_Filter_SelfOnly_UsesCurrentDeptId()
     {
         // 部门表“一行一个部门”，仅本人退化为 Id=当前用户所在部门，而不是恒假条件 -1
-        DataScopeContext.Current = new DataScopeContext
+        using var scope = FilterScope.EnterDataScope(new DataScopeContext
         {
             UserId = 100,
             DepartmentId = 200,
             DataScope = DataScopes.仅本人
-        };
+        });
         var filter = DataScopeHelper.GetFilter<Department>();
         Assert.NotNull(filter);
         var sql = filter!.ToString();

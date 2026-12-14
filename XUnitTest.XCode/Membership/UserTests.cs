@@ -194,7 +194,7 @@ public class UserTests
     [DisplayName("表单创建用户时跳过主键预填")]
     public void CreateForEdit_SkipsPrimaryKeyPrefill()
     {
-        DataScopeContext.Current = new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 };
+        using var scope = FilterScope.EnterDataScope(new DataScopeContext { UserId = 100, DepartmentId = 200, DataScope = DataScopes.全部 });
         try
         {
             var user = (User)User.Meta.Factory.Create(true);
@@ -215,7 +215,7 @@ public class UserTests
         var user = new User { Name = Rand.NextString(16) };
         user.Insert();
 
-        DataScopeContext.Current = new DataScopeContext { UserId = 2, DepartmentId = 8, DataScope = DataScopes.全部 };
+        using var scope = FilterScope.EnterDataScope(new DataScopeContext { UserId = 2, DepartmentId = 8, DataScope = DataScopes.全部 });
         try
         {
             // 直接走 LoadData，绕过缓存，验证物化过程不会执行创建过滤器

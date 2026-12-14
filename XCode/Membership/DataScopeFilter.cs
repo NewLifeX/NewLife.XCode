@@ -3,10 +3,13 @@ namespace XCode.Membership;
 /// <summary>数据权限过滤器。为实现了 <see cref="IDataScope"/>、<see cref="IUserScope"/> 或 <see cref="IDepartmentScope"/> 的实体提供全路径行级权限控制</summary>
 /// <remarks>
 /// 覆盖单条/批量增删改与查询；缓存读取在结果阶段按数据权限再判断一次。
-/// <para>系统维护或跨权限管理请使用 <see cref="EntityFilterScope.Suppress{TFilter}"/> 显式放开。</para>
+/// <para>免权限场景用 <see cref="FilterScope.EnterTenant(Int32)"/> + <see cref="FilterScope.Exit"/>；显式调用方用 <see cref="EntityFilterScope.Suppress{TFilter}"/> 放开。</para>
 /// </remarks>
 public class DataScopeFilter : EntityFilter
 {
+    /// <summary>本次操作判定键。前置判定通过后写入，后置结果过滤据此保持同一权限口径</summary>
+    internal const String DecidedKey = FilterScope.DataScopeDecidedKey;
+
     /// <summary>实例化数据权限过滤器</summary>
     public DataScopeFilter()
     {
@@ -27,8 +30,15 @@ public class DataScopeFilter : EntityFilter
     /// <param name="context">操作上下文</param>
     public override void OnExecuting(EntityContext context)
     {
+        // 过滤只在显式作用域内生效。后台任务/服务默认不进入作用域，不会隐式收窄数据
+        if (!FilterScope.IsDataScopeActive) return;
+
         var ctx = GetContext();
         if (ctx == null) return;
+
+        // 本次操作判定结果固定下来：写入与后置结果过滤使用同一权限口径，期间上下文变化不影响本次操作
+        if (!context.Items.TryGetValue(DecidedKey, out var decided) || decided is not DataScopeContext)
+            context.Items[DecidedKey] = ctx;
 
         // 创建实体对象时只补齐空用户/部门，不做校验；数据加载阶段可能带入他人的原始行
         if (context.Action == DataMethod.Create)
@@ -97,27 +107,28 @@ public class DataScopeFilter : EntityFilter
     /// <param name="context">操作上下文</param>
     public override void OnExecuted(EntityContext context)
     {
-        var ctx = GetContext();
-        if (ctx == null || ctx.IsSystem || context.Result == null) return;
-
-        if (context.Result is IEntity entity)
+        // 使用前置阶段确定的权限快照，作用域或上下文在操作期间变化时仍保持同一口径
+        if (context.Items.TryGetValue(DecidedKey, out var decided) && decided is DataScopeContext ctx && !ctx.IsSystem && context.Result != null)
         {
-            if (!CanAccess(entity, ctx)) context.Result = null;
-        }
-        else if (context.Result is IEnumerable<IEntity> list)
-        {
-            var rs = new List<IEntity>();
-            var changed = false;
-            foreach (var item in list)
+            if (context.Result is IEntity entity)
             {
-                if (CanAccess(item, ctx))
-                    rs.Add(item);
-                else
-                    changed = true;
+                if (!CanAccess(entity, ctx)) context.Result = null;
             }
+            else if (context.Result is IEnumerable<IEntity> list)
+            {
+                var rs = new List<IEntity>();
+                var changed = false;
+                foreach (var item in list)
+                {
+                    if (CanAccess(item, ctx))
+                        rs.Add(item);
+                    else
+                        changed = true;
+                }
 
-            // 没有需要剔除的数据时保持原集合，避免无谓复制
-            if (changed) context.Result = rs;
+                // 没有需要剔除的数据时保持原集合，避免无谓复制
+                if (changed) context.Result = rs;
+            }
         }
     }
 

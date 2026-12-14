@@ -8,6 +8,7 @@ using NewLife.Collections;
 using NewLife.Log;
 using NewLife.Threading;
 using XCode.DataAccessLayer;
+using XCode.Membership;
 using System.Diagnostics.CodeAnalysis;
 
 namespace XCode.Cache;
@@ -315,7 +316,7 @@ public class SingleEntityCache<TKey, [DynamicallyAccessedMembers(DynamicallyAcce
         {
             // 开始更新数据，然后加入缓存
             var mkey = (TKey)(Object)key!;
-            using var scope = EntityFilterScope.SuppressAll();
+            using var scope = FilterScope.ExitAll();
             var entity = Invoke(FindKeyMethod, mkey);
             if (entity == null) return null;
 
@@ -336,7 +337,7 @@ public class SingleEntityCache<TKey, [DynamicallyAccessedMembers(DynamicallyAcce
         try
         {
             // 开始更新数据，然后加入缓存
-            using var scope = EntityFilterScope.SuppressAll();
+            using var scope = FilterScope.ExitAll();
             var entity = Invoke(FindSlaveKeyMethod!, key + "");
             if (entity == null) return null;
 
@@ -401,7 +402,7 @@ public class SingleEntityCache<TKey, [DynamicallyAccessedMembers(DynamicallyAcce
         try
         {
             // 更新过期缓存，在原连接名表名里面获取
-            using var scope = EntityFilterScope.SuppressAll();
+            using var scope = FilterScope.ExitAll();
             var entity = Invoke(FindKeyMethod, item.Key);
             if (entity != null)
                 item.SetEntity(entity, Expire);

@@ -9,7 +9,7 @@ namespace XCode.Membership;
 /// <summary>数据权限上下文</summary>
 /// <remarks>
 /// 存储当前用户的数据权限范围，在查询时可用于构建过滤条件。
-/// <para>使用方式：在请求开始时设置 DataScopeContext.Current，后续查询自动应用数据权限过滤</para>
+/// <para>使用方式：进入 FilterScope 作用域并设置 DataScopeContext.Current 后，后续查询自动应用数据权限过滤</para>
 /// <para>配合 DataScopeFilter 实现实体增删改的权限校验</para>
 /// </remarks>
 public class DataScopeContext
@@ -573,13 +573,25 @@ public static class DataScopeHelper
     /// <param name="factory">实体工厂</param>
     /// <param name="context">数据权限上下文</param>
     /// <returns>合并后的条件</returns>
+    /// <remarks>显式调用时总是应用数据权限条件，不受 <see cref="FilterScope"/> 影响；自动过滤由 <see cref="DataScopeFilter"/> 按作用域决定</remarks>
     public static WhereExpression ApplyScope(this WhereExpression where, IEntityFactory factory, DataScopeContext? context = null)
     {
-        // 先应用租户过滤
+        // 先应用租户过滤，再应用数据权限过滤
         where = where.ApplyTenant(factory);
 
-        // 再应用数据权限过滤
-        //where = where.ApplyDataScope(factory, context);
+        return where.ApplyDataScope(factory, context);
+    }
+    #endregion
+
+    #region 显式过滤
+    /// <summary>根据指定的数据权限上下文构造过滤条件，不受过滤作用域影响</summary>
+    /// <param name="where">现有条件</param>
+    /// <param name="factory">实体工厂</param>
+    /// <param name="context">数据权限上下文。为 null 时使用 <see cref="DataScopeContext.Current"/></param>
+    /// <returns>合并后的条件</returns>
+    /// <remarks>用于显式指定权限口径的场景，例如后台任务按用户处理数据</remarks>
+    public static WhereExpression ApplyDataScope(this WhereExpression where, IEntityFactory factory, DataScopeContext? context)
+    {
         var filter = GetFilter(factory, context);
         if (filter != null)
             where &= filter;

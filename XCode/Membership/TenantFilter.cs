@@ -1,12 +1,15 @@
-﻿namespace XCode.Membership;
+namespace XCode.Membership;
 
 /// <summary>租户过滤器。为实现了 <see cref="ITenantScope"/> 的实体提供全路径租户隔离</summary>
 /// <remarks>
 /// 覆盖单条/批量增删改与查询；缓存读取在结果阶段按租户再判断一次。
-/// <para>系统维护或跨租户管理请使用 <see cref="EntityFilterScope.SuppressAll"/> 显式放开。</para>
+/// <para>跨租户管理用 <see cref="FilterScope.EnterTenant(Int32)"/>；显式调用方用 <see cref="FilterScope.Exit"/> / <see cref="EntityFilterScope.SuppressAll"/> 放开。</para>
 /// </remarks>
 public class TenantFilter : EntityFilter
 {
+    /// <summary>本次操作判定键。前置判定通过后写入，后置结果过滤据此保持同一租户口径</summary>
+    internal const String DecidedKey = FilterScope.TenantDecidedKey;
+
     /// <summary>实例化租户过滤器</summary>
     public TenantFilter()
     {
@@ -22,8 +25,14 @@ public class TenantFilter : EntityFilter
     /// <param name="context">操作上下文</param>
     public override void OnExecuting(EntityContext context)
     {
+        // 过滤只在显式作用域内生效。后台任务/服务默认不进入作用域，即使线程残留租户上下文也不会被收窄
+        if (!FilterScope.IsTenantActive) return;
+
         var tenantId = TenantContext.CurrentId;
         if (tenantId <= 0) return;
+
+        // 本次操作判定结果固定下来：写入与后置结果过滤使用同一租户口径，期间上下文变化不影响本次操作
+        if (!context.Items.ContainsKey(DecidedKey)) context.Items[DecidedKey] = tenantId;
 
         // 原始SQL无法安全追加租户条件，安全优先直接拒绝，调用方可通过 Suppress 显式放开
         if (context.Action == DataMethod.FindSQL && !context.Sql.IsNullOrEmpty())
@@ -119,7 +128,8 @@ public class TenantFilter : EntityFilter
     /// <param name="context">操作上下文</param>
     public override void OnExecuted(EntityContext context)
     {
-        var tenantId = TenantContext.CurrentId;
+        // 使用前置阶段确定的租户快照，作用域或上下文在操作期间变化时仍保持同一口径
+        if (!context.Items.TryGetValue(DecidedKey, out var decided) || decided is not Int32 tenantId) return;
         if (tenantId <= 0 || context.Result == null) return;
 
         if (context.Result is ITenantScope entity)

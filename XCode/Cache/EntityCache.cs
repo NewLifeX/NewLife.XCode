@@ -1,8 +1,9 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using NewLife.Collections;
 using NewLife.Log;
 using NewLife.Threading;
 using XCode.DataAccessLayer;
+using XCode.Membership;
 using System.Diagnostics.CodeAnalysis;
 
 namespace XCode.Cache;
@@ -270,8 +271,8 @@ public class EntityCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTy
 
         try
         {
-            // 实体缓存保存整表原始数据，加载期间抑制过滤器；缓存读取本身不过滤，需要按租户/数据权限裁剪时请直接查库
-            using var scope = EntityFilterScope.SuppressAll();
+            // 实体缓存保存整表原始数据，加载期间退出租户/数据权限作用域；其余过滤器（时间、用户等填充）照常执行
+            using var scope = FilterScope.ExitAll();
 
             return Invoke<Object, IList<TEntity>>(s => FillListMethod(), null!);
         }

@@ -83,6 +83,7 @@ public static class TenantSourceHelper
     /// <param name="where">现有条件</param>
     /// <param name="factory">实体工厂</param>
     /// <returns>合并后的条件</returns>
+    /// <remarks>显式调用时总是按当前租户追加条件，不受 <see cref="FilterScope"/> 影响；自动过滤由 <see cref="TenantFilter"/> 按作用域决定</remarks>
     public static WhereExpression ApplyTenant(this WhereExpression where, IEntityFactory factory)
     {
         if (factory == null) return where;

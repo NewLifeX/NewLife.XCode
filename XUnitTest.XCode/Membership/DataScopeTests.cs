@@ -1016,7 +1016,7 @@ public class DataScopeTests : IDisposable
 
     [Fact]
     [DisplayName("Exit 退出作用域后释放恢复")]
-    public void FilterScope_Disable_RestoresOnDispose()
+    public void FilterScope_Exit_RestoresOnDispose()
     {
         using var outer = FilterScope.EnterAll(10);
 

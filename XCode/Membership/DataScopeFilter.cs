@@ -110,28 +110,27 @@ public class DataScopeFilter : EntityFilter
         //! 读写口径一致：前置阶段未启用过滤时，结果阶段也不能按残留上下文裁剪
         if (!FilterScope.IsDataScopeActive) return;
 
-        // 使用前置阶段确定的权限快照，作用域或上下文在操作期间变化时仍保持同一口径
-        if (context.Items.TryGetValue(DecidedKey, out var decided) && decided is DataScopeContext ctx && !ctx.IsSystem && context.Result != null)
-        {
-            if (context.Result is IEntity entity)
-            {
-                if (!CanAccess(entity, ctx)) context.Result = null;
-            }
-            else if (context.Result is IEnumerable<IEntity> list)
-            {
-                var rs = new List<IEntity>();
-                var changed = false;
-                foreach (var item in list)
-                {
-                    if (CanAccess(item, ctx))
-                        rs.Add(item);
-                    else
-                        changed = true;
-                }
+        // 使用前置阶段确定的权限快照；没有快照说明本次未追加条件（缓存整表加载、直查库），不裁剪
+        if (!context.Items.TryGetValue(DecidedKey, out var decided) || decided is not DataScopeContext ctx || ctx.IsSystem || context.Result == null) return;
 
-                // 没有需要剔除的数据时保持原集合，避免无谓复制
-                if (changed) context.Result = rs;
+        if (context.Result is IEntity entity)
+        {
+            if (!CanAccess(entity, ctx)) context.Result = null;
+        }
+        else if (context.Result is IEnumerable<IEntity> list)
+        {
+            var rs = new List<IEntity>();
+            var changed = false;
+            foreach (var item in list)
+            {
+                if (CanAccess(item, ctx))
+                    rs.Add(item);
+                else
+                    changed = true;
             }
+
+            // 没有需要剔除的数据时保持原集合，避免无谓复制
+            if (changed) context.Result = rs;
         }
     }
 

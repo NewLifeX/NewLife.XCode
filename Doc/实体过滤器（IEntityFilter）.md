@@ -296,8 +296,8 @@ using var suppress = EntityFilterScope.SuppressAll();
 
 ## 9. 缓存策略
 
-- 实体缓存（`EntityCache`）是表级共享缓存，加载时使用 `EntityFilterScope.SuppressAll()` 保存整表原始数据。
-- `FindAllWithCache/FindByKeyWithCache/FindBySlaveWithCache` 读取时会执行过滤器的后置阶段（租户/数据权限再判断一次）；直接访问 `Meta.Cache.Entities` 等缓存内部成员仍不经过过滤器，业务代码请使用前面三个方法。
+- 实体缓存（`EntityCache`）是表级共享缓存，加载时使用 `FilterScope.ExitAll()` 临时退出租户与数据权限作用域，保存整表原始数据；其余过滤器（时间、审计等填充逻辑）照常执行。
+- `FindAllWithCache/FindByKeyWithCache/FindBySlaveWithCache` 读取时会执行过滤器后置阶段，在内存里按租户/数据权限再判断一次；直接访问 `Meta.Cache.Entities` 等缓存内部成员仍不经过过滤器，业务代码请使用前面三个方法。
 - 多租户或行级数据权限实体不要使用这些缓存 API；需要权限隔离时使用数据库查询（`FindAll/FindByKey`）。
 - 过滤器不需要声明 `ApplyToCache`：缓存加载自动抑制过滤器，读取时统一走 `OnExecuted`，因此任何过滤器都能在 `OnExecuted` 里处理缓存结果。
 

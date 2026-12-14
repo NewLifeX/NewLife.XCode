@@ -81,6 +81,7 @@ public static class FilterScope
     /// <param name="tenantId">租户编号。大于0按该租户隔离；0为宿主，可见全部租户数据；负数无效</param>
     /// <param name="context">数据权限上下文。不为 null 时写入 DataScopeContext.Current；为 null 时沿用已有上下文，没有则按当前登录用户创建</param>
     /// <returns>释放即退出全部作用域</returns>
+    /// <remarks>租户身份先写入再创建上下文，因为角色解析依赖租户上下文；不需要数据权限时改用 <see cref="EnterTenant(Int32)"/>。</remarks>
     public static IDisposable EnterAll(Int32 tenantId, DataScopeContext? context = null)
     {
         if (tenantId < 0) throw new ArgumentOutOfRangeException(nameof(tenantId), tenantId, "Tenant id cannot be negative. Use 0 for the host scope.");
@@ -123,9 +124,15 @@ public static class FilterScope
 
         if (switchIdentity) TenantContext.Current = new TenantContext { TenantId = tenantId };
 
-        //! 进入时没有现成上下文则按当前登录用户惰性创建，否则宿主（EnterTenant(0)）/后台任务只打开开关、拿不到任何数据权限口径
-        var switchScope = context != null || DataScopeContext.Current == null;
-        if (switchScope) DataScopeContext.Current = context ?? BuildScopeContext();
+        //! 先切换租户身份再构建上下文，角色解析依赖租户上下文
+        var scope = context;
+        if (kinds.Contains(FilterKinds.DataScope))
+        {
+            // 未显式传入时沿用外层上下文，没有才按当前登录用户创建
+            scope ??= oldScope ?? BuildScopeContext();
+        }
+        var switchScope = scope != null && !ReferenceEquals(scope, oldScope);
+        if (switchScope) DataScopeContext.Current = scope;
 
         return new ScopeToken(() =>
         {

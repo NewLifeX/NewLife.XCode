@@ -825,6 +825,28 @@ public class EntityFilterTests : IDisposable
         Assert.Equal(2, list2[0].TenantId);
     }
 
+    [Fact(DisplayName = "作用域内缓存首次加载后按租户裁剪，缓存本身保留整表")]
+    public void CacheQuery_InScope_LoadsFullTableButFilters()
+    {
+        new FilterTestEntity { Name = "s1", TenantId = 1, UserId = 1 }.Insert();
+        new FilterTestEntity { Name = "s2", TenantId = 2, UserId = 2 }.Insert();
+
+        using var __tenant_812 = FilterScope.EnterTenant(1);
+        FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
+
+        // 首次访问会在租户作用域内加载整表缓存，加载期间临时退出租户过滤；
+        // 加载完成后仍须按当前租户裁剪，不能让其它租户的数据直接透出
+        var list = FilterTestEntity.FindAllWithCache();
+        Assert.Single(list);
+        Assert.Equal(1, list[0].TenantId);
+
+        // 缓存本身保留整表，切到其它租户可见自己的数据
+        using var __tenant_820 = FilterScope.EnterTenant(2);
+        var list2 = FilterTestEntity.FindAllWithCache();
+        Assert.Single(list2);
+        Assert.Equal(2, list2[0].TenantId);
+    }
+
     [Fact(DisplayName = "单对象缓存按租户判断可见性")]
     public void CacheQuery_KeyFilteredByTenant()
     {
@@ -854,6 +876,21 @@ public class EntityFilterTests : IDisposable
 
         var list = FilterTestEntity.FindAllWithCache();
 
+        Assert.Single(list);
+        Assert.Equal(1, list[0].UserId);
+    }
+
+    [Fact(DisplayName = "作用域内数据权限缓存首次加载后按权限裁剪")]
+    public void CacheQuery_InScope_FiltersByDataScope()
+    {
+        new FilterTestEntity { Name = "n1", TenantId = 1, UserId = 1 }.Insert();
+        new FilterTestEntity { Name = "n2", TenantId = 1, UserId = 2 }.Insert();
+
+        using var __scope_860 = FilterScope.EnterDataScope(new DataScopeContext { UserId = 1, DataScope = DataScopes.仅本人 });
+        FilterTestEntity.Meta.Filters.Items = [new DataScopeFilter()];
+
+        // 首次访问在作用域内加载整表缓存，加载期间临时退出数据权限过滤，但结果仍须按当前用户裁剪
+        var list = FilterTestEntity.FindAllWithCache();
         Assert.Single(list);
         Assert.Equal(1, list[0].UserId);
     }

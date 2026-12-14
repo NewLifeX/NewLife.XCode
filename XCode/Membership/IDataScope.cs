@@ -82,6 +82,9 @@ public static class FieldScopeHelper
     {
         if (entity is not IFieldScope fieldScope) return entity;
 
+        //! 与行级过滤同口径：未进入数据权限作用域时按最保守处理（遮蔽），不信任可能残留的上下文
+        if (!FilterScope.IsDataScopeActive) return Mask(entity, fieldScope, maskValue);
+
         context ??= DataScopeContext.Current;
 
         // 检查是否有权限查看敏感字段
@@ -104,20 +107,22 @@ public static class FieldScopeHelper
 
         if (canView) return entity;
 
+        return Mask(entity, fieldScope, maskValue);
+    }
+
+    private static IEntity Mask(IEntity entity, IFieldScope fieldScope, String maskValue)
+    {
         var sensitiveFields = fieldScope.GetSensitiveFields();
         if (sensitiveFields == null || sensitiveFields.Length == 0) return entity;
-
-        // 获取实体工厂
-        if (entity is not IEntity ent) return entity;
 
         // 替换字段为遮蔽值
         foreach (var fieldName in sensitiveFields)
         {
-            var value = ent[fieldName];
+            var value = entity[fieldName];
             if (value != null && value is String)
             {
                 //ent.SetItem(fieldName, maskValue);
-                ent[fieldName] = maskValue;
+                entity[fieldName] = maskValue;
             }
         }
 

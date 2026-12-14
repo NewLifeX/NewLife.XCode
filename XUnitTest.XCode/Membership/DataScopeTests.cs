@@ -1166,6 +1166,21 @@ public class DataScopeTests : IDisposable
     }
 
     [Fact]
+    [DisplayName("MaskSensitiveFields_作用域外曾有权限也按最保守方式遮蔽")]
+    public void FieldScopeHelper_MaskSensitiveFields_NoScope_Masks()
+    {
+        // Arrange：退出作用域后上下文可能残留，未进入作用域不得据此放行
+        using (FilterScope.EnterDataScope(new DataScopeContext { UserId = 100, ViewSensitive = true })) { }
+        var entity = new FieldScopeTestEntity { UserId = 100, Password = "secret123" };
+
+        // Act
+        var result = FieldScopeHelper.MaskSensitiveFields(entity);
+
+        // Assert
+        Assert.Equal("***", ((FieldScopeTestEntity)result).Password);
+    }
+
+    [Fact]
     [DisplayName("MaskSensitiveFields_批量遮蔽")]
     public void FieldScopeHelper_MaskSensitiveFields_BatchMask()
     {

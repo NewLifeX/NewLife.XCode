@@ -107,6 +107,9 @@ public class DataScopeFilter : EntityFilter
     /// <param name="context">操作上下文</param>
     public override void OnExecuted(EntityContext context)
     {
+        //! 读写口径一致：前置阶段未启用过滤时，结果阶段也不能按残留上下文裁剪
+        if (!FilterScope.IsDataScopeActive) return;
+
         // 使用前置阶段确定的权限快照，作用域或上下文在操作期间变化时仍保持同一口径
         if (context.Items.TryGetValue(DecidedKey, out var decided) && decided is DataScopeContext ctx && !ctx.IsSystem && context.Result != null)
         {

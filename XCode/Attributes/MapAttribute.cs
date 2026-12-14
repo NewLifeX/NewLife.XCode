@@ -91,14 +91,15 @@ public class MapProvider
             key = fi.Name;
         }
 
+        //! 只在租户作用域内按租户过滤；作用域外普通读取全部租户，避免看到残留租户上下文、也避免读到被缓存层裁剪过的数据
         var where = new WhereExpression();
-        if (Membership.TenantContext.CurrentId > 0 && fact.FieldNames.Contains("TenantId"))
+        if (Membership.FilterScope.IsTenantActive && Membership.TenantContext.CurrentId > 0 && fact.FieldNames.Contains("TenantId"))
         {
             where &= Membership.TenantUser._.TenantId == Membership.TenantContext.CurrentId;
         }
 
         // 数据较少时，从缓存读取
-        var list = fact.Session.Count < 1000 && Membership.TenantContext.CurrentId == 0 ? fact.FindAllWithCache() : fact.FindAll(where, null, null, 0, 100);
+        var list = fact.Session.Count < 1000 && !Membership.FilterScope.IsTenantActive ? fact.FindAllWithCache() : fact.FindAll(where, null, null, 0, 100);
 
         //return list.Where(e => e[key] != null).ToDictionary(e => e[key], e => e[mst] + "");
         return list.Where(e => e[key] != null).ToDictionary(e => e[key]!, e => e.ToString() ?? "");//用ToString()可以显示更多信息 2023-08-11

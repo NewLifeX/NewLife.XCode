@@ -393,6 +393,23 @@ public class EntityFilterTests : IDisposable
         }
     }
 
+    [Fact(DisplayName = "作用域外残留的租户身份不参与前置与后置过滤")]
+    public void TenantFilter_NoScope_ResidualContext_Ignored()
+    {
+        var item = new FilterTestEntity { Name = "residual", TenantId = 1, UserId = 1 };
+        item.Insert();
+
+        // 直接赋值模拟异步流残留：未进入作用域
+        TenantContext.Current = new TenantContext { TenantId = 1 };
+        FilterTestEntity.Meta.Filters.Items = [new TenantFilter()];
+
+        // 前置不追加租户条件，后置也不能把结果裁剪成空
+        Assert.NotNull(FilterTestEntity.FindByKey(item.Id));
+
+        // 条件删除同样不追加租户条件
+        Assert.Equal(1, FilterTestEntity.Delete(FilterTestEntity._.Id == item.Id));
+    }
+
     [Fact(DisplayName = "原始SQL查询在租户过滤下直接拒绝")]
     public void Query_RawSql_Aborts()
     {

@@ -34,6 +34,23 @@ public class SearchBuilderTests
         Assert.Equal("@readonly", keywordParam!.ParameterName);
     }
 
+    [Theory]
+    [DisplayName("高级查询key参数按可空上下文生成对应类型")]
+    [InlineData(true, "String?")]
+    [InlineData(false, "String")]
+    public void KeyParameterRespectsNullableContext(Boolean nullable, String expectedType)
+    {
+        var table = _tables.First(e => e.Name == "Log");
+        var builder = new SearchBuilder(table) { Nullable = nullable };
+
+        var parameters = builder.GetParameters(builder.GetColumns(), true);
+        var keyParam = parameters.FirstOrDefault(p => p.Name == "key");
+
+        Assert.NotNull(keyParam);
+        Assert.Equal(expectedType, keyParam!.TypeName);
+        Assert.Equal(expectedType, keyParam.TypeFullName);
+    }
+
     [Fact]
     [DisplayName("不可搜索类型被过滤，可搜索类型保留")]
     public void UnsupportedColumnTypesExcluded()

@@ -783,4 +783,31 @@ public partial class Order : Entity<Order>, ITenantSource
         Assert.Contains("public String[] Tags", code);
         Assert.Contains("_Tags = ValidHelper.ToStringArray(value);", code);
     }
+
+    [Theory]
+    [DisplayName("高级查询Search方法的key参数跟随可空上下文")]
+    [InlineData(true, "String? key")]
+    [InlineData(false, "String key")]
+    public void SearchKeyParameterRespectsNullableContext(Boolean nullable, String expected)
+    {
+        var table = _table.Clone() as IDataTable;
+        Assert.NotNull(table);
+
+        var builder = new EntityBuilder
+        {
+            Table = table,
+            AllTables = _tables,
+            Option = new EntityBuilderOption
+            {
+                ConnName = "Test",
+                Namespace = "Test",
+                Nullable = nullable,
+            },
+            Business = true,
+        };
+        builder.Execute();
+
+        var code = builder.ToString();
+        Assert.Contains(expected, code);
+    }
 }

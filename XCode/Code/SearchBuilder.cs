@@ -246,7 +246,8 @@ public class SearchBuilder(IDataTable table)
                 ps.Add(new ParameterModel { Name = "start", ParameterName = "start", TypeName = "DateTime", TypeFullName = "DateTime", Extend = true });
                 ps.Add(new ParameterModel { Name = "end", ParameterName = "end", TypeName = "DateTime", TypeFullName = "DateTime", Extend = true });
             }
-            ps.Add(new ParameterModel { Name = "key", ParameterName = "key", TypeName = "String", TypeFullName = "String", Extend = true });
+            var keyType = Nullable ? "String?" : "String";
+            ps.Add(new ParameterModel { Name = "key", ParameterName = "key", TypeName = keyType, TypeFullName = keyType, Extend = true });
             ps.Add(new ParameterModel { Name = "page", ParameterName = "page", TypeName = "PageParameter", TypeFullName = "PageParameter", Extend = true });
         }
 

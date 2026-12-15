@@ -433,7 +433,7 @@ public partial class Parameter : IParameter, IEntity<IParameter>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<Parameter> Search(Int32 userId, String? category, Boolean? @readonly, XCode.Membership.ParameterKinds kind, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Parameter> Search(Int32 userId, String? category, Boolean? @readonly, XCode.Membership.ParameterKinds kind, Boolean? enable, DateTime start, DateTime end, String? key, PageParameter page)
     {
         var exp = new WhereExpression();
 

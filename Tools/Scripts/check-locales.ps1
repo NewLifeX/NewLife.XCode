@@ -46,9 +46,7 @@ param(
         'Failed to get fast row count for [{0}] by stats: {1}',
         'Failed to get Iceberg row count: {0}',
         'Failed to update count statistics for [{0}]: {1}',
-        '{0}.Count exact row count took {1}ms, limit {2:n0}',
-        'Exact row count for [{0}] took {1}ms, limit adjusted {2:n0} -> {3:n0}, next after {4:yyyy-MM-dd HH:mm}',
-        'Exact row count for [{0}] timed out, keep {1:n0}, limit {2:n0} -> {3:n0}, retry after 24h'
+        '{0}.Count exact row count took {1}ms, limit {2:n0}'
     )
 )
 

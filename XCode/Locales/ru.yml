@@ -126,6 +126,8 @@
 "{0}.Count fast row count (approximate) [{1}/{2}] value {3:n0}, floor {4:n0}": "{0}.Count быстрое (приблизительное) число строк [{1}/{2}], значение {3:n0}, порог {4:n0}"
 "Failed to get fast row count for [{0}]: {1}": "Не удалось получить быстрое число строк для [{0}]: {1}"
 "Failed to get identity range for [{0}]: {1}": "Не удалось получить диапазон идентификаторов для [{0}]: {1}"
+"Exact row count for [{0}] took {1}ms, limit adjusted {2:n0} -> {3:n0}, next after {4:yyyy-MM-dd HH:mm}": "Точный подсчёт строк [{0}] занял {1}мс, лимит изменён {2:n0} -> {3:n0}, следующий запуск после {4:yyyy-MM-dd HH:mm}"
+"Exact row count for [{0}] timed out, keep {1:n0}, limit {2:n0} -> {3:n0}, retry after 24h": "Тайм-аут точного подсчёта строк [{0}], сохранено {1:n0}, лимит изменён {2:n0} -> {3:n0}, повтор через 24ч"
 "Failed to get exact row count for [{0}], keep {1:n0}: {2}": "Не удалось получить точное число строк для [{0}], сохраняется {1:n0}: {2}"
 "Failed to create table [{0}]: {1}": "Не удалось создать таблицу [{0}]: {1}"
 "Views cannot be inserted, updated, or deleted!": "Представления нельзя вставлять, изменять или удалять!"

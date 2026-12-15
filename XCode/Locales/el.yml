@@ -126,6 +126,8 @@
 "{0}.Count fast row count (approximate) [{1}/{2}] value {3:n0}, floor {4:n0}": "{0}.Count γρήγορο (κατά προσέγγιση) πλήθος γραμμών [{1}/{2}], τιμή {3:n0}, κατώφλι {4:n0}"
 "Failed to get fast row count for [{0}]: {1}": "Αποτυχία λήψης γρήγορου πλήθους γραμμών για [{0}]: {1}"
 "Failed to get identity range for [{0}]: {1}": "Αποτυχία λήψης εύρους ταυτότητας για [{0}]: {1}"
+"Exact row count for [{0}] took {1}ms, limit adjusted {2:n0} -> {3:n0}, next after {4:yyyy-MM-dd HH:mm}": "Η ακριβής μέτρηση γραμμών για [{0}] διήρκεσε {1}ms, όριο προσαρμοσμένο {2:n0} -> {3:n0}, επόμενη μετά {4:yyyy-MM-dd HH:mm}"
+"Exact row count for [{0}] timed out, keep {1:n0}, limit {2:n0} -> {3:n0}, retry after 24h": "Λήξη χρόνου ακριβούς μέτρησης γραμμών για [{0}], διατήρηση {1:n0}, όριο προσαρμοσμένο {2:n0} -> {3:n0}, επανάληψη μετά 24h"
 "Failed to get exact row count for [{0}], keep {1:n0}: {2}": "Αποτυχία λήψης ακριβούς πλήθους γραμμών για [{0}], διατήρηση {1:n0}: {2}"
 "Failed to create table [{0}]: {1}": "Η δημιουργία του πίνακα [{0}] απέτυχε: {1}"
 "Views cannot be inserted, updated, or deleted!": "Οι προβολές δεν μπορούν να εισαχθούν, να ενημερωθούν ή να διαγραφούν!"

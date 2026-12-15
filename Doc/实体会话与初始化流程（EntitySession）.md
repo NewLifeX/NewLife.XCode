@@ -126,7 +126,7 @@ private static readonly ConcurrentDictionary<String, EntitySession<TEntity>> _es
 
 批量添删改（`BatchInsert`/`BatchUpdate`/`Upsert` 等）会清空实体缓存并把 `_NextCount` 重置为最小值，下一次读取 `Count` 便重新计算计数。为避免高频写入场景刷屏，计数过程的两条诊断消息（`{0}.Count fast row count (approximate) ...`）使用 Debug 级别输出，默认 Info 级别下不可见；排查计数偏差时把日志等级调到 Debug 即可查看。
 
-上限调整与超时收缩会输出一行 `Exact row count for [...]` 日志（含耗时、旧上限、新上限与下次允许时间），便于定位慢表。
+上限调整与超时收缩会输出一行“精确行数统计”日志（含耗时、旧上限、新上限与下次允许时间），便于定位慢表。
 
 ---
 

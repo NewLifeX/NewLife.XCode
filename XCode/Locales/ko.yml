@@ -126,6 +126,8 @@
 "{0}.Count fast row count (approximate) [{1}/{2}] value {3:n0}, floor {4:n0}": "{0}.Count 빠른 (근사) 행 수 [{1}/{2}] 값 {3:n0}, 임계값 {4:n0}"
 "Failed to get fast row count for [{0}]: {1}": "[{0}]의 빠른 행 수를 가져오지 못했습니다: {1}"
 "Failed to get identity range for [{0}]: {1}": "[{0}]의 ID 범위를 가져오지 못했습니다: {1}"
+"Exact row count for [{0}] took {1}ms, limit adjusted {2:n0} -> {3:n0}, next after {4:yyyy-MM-dd HH:mm}": "[{0}]의 정확한 행 수 계산에 {1}ms가 걸렸습니다. 한도 조정 {2:n0} -> {3:n0}, 다음 허용 시각 {4:yyyy-MM-dd HH:mm}"
+"Exact row count for [{0}] timed out, keep {1:n0}, limit {2:n0} -> {3:n0}, retry after 24h": "[{0}]의 정확한 행 수 계산 시간이 초과되었습니다. {1:n0} 유지, 한도 조정 {2:n0} -> {3:n0}, 24시간 후 재시도"
 "Failed to get exact row count for [{0}], keep {1:n0}: {2}": "[{0}]의 정확한 행 수를 가져오지 못했습니다. {1:n0} 유지: {2}"
 "Failed to create table [{0}]: {1}": "테이블 [{0}]을(를) 만들지 못했습니다: {1}"
 "Views cannot be inserted, updated, or deleted!": "뷰는 삽입, 업데이트 또는 삭제할 수 없습니다!"

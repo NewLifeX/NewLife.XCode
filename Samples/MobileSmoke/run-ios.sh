@@ -14,8 +14,8 @@ mkdir -p "$ARTIFACTS"
 rm -f "$ARTIFACTS/ios-smoke.json"
 trap 'if [ -n "${UDID:-}" ]; then xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate '\''process == "MobileSmoke"'\'' > "$ARTIFACTS/ios.log" 2>&1 || true; fi' EXIT
 
-# 不受支持的命令行开关不能关闭 Mono SDK 强制模拟的 AOT，改用受支持的 CoreCLR 降低冒烟构建开销
-dotnet build "$PROJECT" -c "$CONFIGURATION" -f net10.0-ios -p:MobileSmokeTarget=ios -p:RuntimeIdentifier="$RUNTIME" -p:UseMonoRuntime=false -p:RunAotCompilation=false -p:EnableAssemblyILStripping=false --nologo
+# 本冒烟使用工具链提供的 CoreCLR; Host 的视图与 API 测试单独受 AOT 分析器保护
+dotnet build "$PROJECT" -c "$CONFIGURATION" -f net10.0-ios -p:MobileSmokeTarget=ios -p:RuntimeIdentifier="$RUNTIME" -p:UseMonoRuntime=false -p:PublishReadyToRun=false -p:RunAotCompilation=false -p:EnableAssemblyILStripping=false --nologo
 
 APP="$(find "$ROOT/Bin/MobileSmoke" -maxdepth 6 -name "*.app" -print -quit)"
 if [ -z "$APP" ]; then

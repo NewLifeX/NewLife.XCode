@@ -150,15 +150,17 @@ public class SQLiteTests
         Role.Meta.ConnName = null;
         Area.Meta.ConnName = null;
 
-        // 每次使用唯一文件名，避免上次运行残留的连接池句柄影响
+        // Meta.ConnName 是线程上下文；连接名本身也须唯一，避免上一轮同名池或异步初始化跨轮复用
+        var connName = $"SQLite_Select_{Guid.NewGuid():N}";
+        ClearSqlitePools();
         var db = $"Data\\Membership_Test_{Rand.NextString(6)}.db";
         var dbf = db.GetFullPath();
         if (File.Exists(dbf)) File.Delete(dbf);
 
-        DAL.AddConnStr("SQLite_Select", $"Data Source={db}", null, "SQLite");
+        DAL.AddConnStr(connName, $"Data Source={db}", null, "SQLite");
 
-        Role.Meta.ConnName = "SQLite_Select";
-        Area.Meta.ConnName = "SQLite_Select";
+        Role.Meta.ConnName = connName;
+        Area.Meta.ConnName = connName;
         ClearSqlitePools();
 
         try
@@ -166,6 +168,7 @@ public class SQLiteTests
             EnsureRoleTable(Role.Meta.Session.Dal);
             Role.Meta.Session.InitData();
 
+            Assert.True(Role.FindCount() > 0);
             var count = Role.Meta.Count;
             Assert.True(count > 0);
 
@@ -199,16 +202,18 @@ public class SQLiteTests
         User.Meta.ConnName = null;
         Department.Meta.ConnName = null;
 
-        // 每次使用唯一文件名，避免上次运行残留的连接池句柄影响
+        // 不用固定连接名，避免与其它测试或上一轮的会话和异步初始化状态复用
+        var connName = $"SQLite_Table_Prefix_{Guid.NewGuid():N}";
         var db = $"Data\\Membership_Table_Prefix_{Rand.NextString(6)}.db";
         var dbf = db.GetFullPath();
         ClearSqlitePools();
         TryDelete(dbf);
 
-        DAL.AddConnStr("SQLite_Table_Prefix", $"Data Source={db};TablePrefix=member_", null, "SQLite");
+        DAL.AddConnStr(connName, $"Data Source={db};TablePrefix=member_", null, "SQLite");
 
-        Role.Meta.ConnName = "SQLite_Table_Prefix";
-        //Area.Meta.ConnName = "SQLite_Table_Prefix";
+        Role.Meta.ConnName = connName;
+        User.Meta.ConnName = connName;
+        Department.Meta.ConnName = connName;
         ClearSqlitePools();
 
         try
@@ -216,6 +221,7 @@ public class SQLiteTests
             EnsureRoleTable(Role.Meta.Session.Dal);
             Role.Meta.Session.InitData();
 
+            Assert.True(Role.FindCount() > 0);
             var count = Role.Meta.Count;
             Assert.True(count > 0);
 
@@ -228,11 +234,9 @@ public class SQLiteTests
             var list3 = Role.Search("用户", null);
             Assert.Equal(2, list3.Count);
 
-            User.Meta.ConnName = "SQLite_Table_Prefix";
             count = User.Meta.Count;
             Assert.True(count > 0);
 
-            Department.Meta.ConnName = "SQLite_Table_Prefix";
             count = Department.Meta.Count;
             Assert.True(count > 0);
         }
@@ -265,17 +269,15 @@ public class SQLiteTests
     {
         var db = $"Data\\Membership_Batch_{Rand.NextString(6)}.db";
         var dbf = db.GetFullPath();
-        ClearSqlitePools();
-        TryDelete(dbf);
-        DAL.AddConnStr("Membership_Batch_SQLite", $"Data Source={db}", null, "SQLite");
+        var connName = $"Membership_Batch_SQLite_{Guid.NewGuid():N}";
+        DAL.AddConnStr(connName, $"Data Source={db}", null, "SQLite");
 
         var dt = Role2.Meta.Table.DataTable.Clone() as IDataTable;
         dt.TableName = $"Role2_{action}";
 
         // 分表
-        var split = Role2.Meta.CreateSplit("Membership_Batch_SQLite", dt.TableName);
-
-        var session = Role2.Meta.Session;
+        var split = Role2.Meta.CreateSplit(connName, dt.TableName);
+        var session = EntitySession<Role2>.Create(connName, dt.TableName);
         Assert.True(session.Dal.Db.CreateMetaData().CreateTable(dt));
         session.Dal.SetTables(dt);
 

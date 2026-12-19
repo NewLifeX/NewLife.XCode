@@ -32,6 +32,9 @@
   <PropertyGroup Condition="$(TargetFramework.Contains('-ios'))">
     <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
     <MtouchLink>None</MtouchLink>
+    <!-- 冒烟只验证模拟器 JIT；原生 AOT 由 AotSmoke 单独验收 -->
+    <RunAotCompilation>false</RunAotCompilation>
+    <EnableAssemblyILStripping>false</EnableAssemblyILStripping>
   </PropertyGroup>
 
   <ItemGroup>

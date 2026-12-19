@@ -96,7 +96,7 @@ dotnet publish AotSmoke/AotSmoke.csproj -c Release -r win-x64 -o AotSmoke/bin/ao
 | win-x64 | 全量（镜像自带 MySQL 8.0/PostgreSQL 17 + LocalDB 支撑真库组） | JIT + NativeAOT | windows-latest | 无 |
 | linux-x64 | 全量（services：MySQL/PostgreSQL/SQL Server） | JIT + NativeAOT（真库场景含 MySQL/SqlServer） | ubuntu-latest | 无 |
 | linux-arm64 | 全量（services：MySQL/PostgreSQL，均有 arm64 官方镜像） | JIT + NativeAOT | ubuntu-24.04-arm | SQL Server 无 arm64 镜像 |
-| linux-la64 | 全量（除外部数据库组） | JIT 冒烟 | ubuntu-latest + QEMU（ghcr.io/loong64/debian:trixie 容器） | 外部数据库三组（MySQL/PostgreSQL/SQL Server） |
+| linux-la64 | 除外部数据库组和 DuckDB 嵌入式组 | JIT 冒烟 | ubuntu-latest + QEMU（ghcr.io/loong64/debian:trixie 容器） | MySQL/PostgreSQL/SQL Server 与 DuckDB |
 
 - **NovaDb 网络组**在测试进程内启动 `NewLife.NovaServer`（随机端口、临时目录），无需外部服务；也可用环境变量 `XCode_novadb` 指向外部实例。
 - win-x64 的三类真库为**尽力启用**：任一不可用时自动降级为排除该组，不阻塞任务。
@@ -107,6 +107,7 @@ dotnet publish AotSmoke/AotSmoke.csproj -c Release -r win-x64 -o AotSmoke/bin/ao
 - **现状**：官方不发 runtime pack、无 NativeAOT 支持；龙芯 [loongson/dotnet](https://github.com/loongson/dotnet) 提供 .NET 8/9/10 SDK（当前 v10.0.113）。
 - **CI 方案**：`ghcr.io/loong64/binfmt` 注册 QEMU 用户态仿真 + `ghcr.io/loong64/debian:trixie`（loong64 社区官方镜像移植）容器内运行龙芯 SDK；
   - 原生库缺口：SQLitePCLRaw 未提供 linux-loongarch64 包，容器内安装 `libsqlite3-0` 并软链为 `libe_sqlite3.so` 供 Microsoft.Data.Sqlite 使用；
+  - `DuckDB.NET.Data.Full` 也没有 LA64 原生库；CI 用 `-noclass` 排除 `DuckDBTests`，该组的方言与格式用例随类跳过。其它 RID 启用完整 DuckDB 组；本地误跑缺少原生驱动的连接用例会明确提示排除方法，不隐藏真实数据库异常；
   - 无 LA64 原生 ICU，以 `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` 运行；
   - 单元测试 `timeout 300m` 守护（QEMU 较慢，实测时长以 CI 日志为准）。
 - **自托管接入（有真机后升级为原生阻断）**：龙芯机器接入 GitHub Actions self-hosted runner 后，替换容器步骤并去掉仿真环境变量即可。

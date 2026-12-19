@@ -338,7 +338,7 @@ jobs:
     - name: Warm NuGet cache
       run: dotnet restore XUnitTest.XCode/XUnitTest.XCode.csproj
     - name: Build for loong64 (host，QEMU 内不跑 MSBuild)
-      run: dotnet build XUnitTest.XCode/XUnitTest.XCode.csproj -c Release
+      run: dotnet build XUnitTest.XCode/XUnitTest.XCode.csproj -c Release -v q --nologo
     - name: Download xunit console runner (host，VSTest 不支持 LoongArch64)
       run: |
         curl -fsSL -o "$RUNNER_TEMP/xrc.nupkg" https://api.nuget.org/v3-flatcontainer/xunit.runner.console/2.9.3/xunit.runner.console.2.9.3.nupkg
@@ -350,6 +350,7 @@ jobs:
         curl -fL --retry 3 -o "$RUNNER_TEMP/la64-sdk.tar.gz" \
           https://github.com/loongson/dotnet/releases/download/v10.0.113-loongarch64/dotnet-sdk-10.0.113-linux-loongarch64.tar.gz
         mkdir -p "$HOME/la64" && tar -xzf "$RUNNER_TEMP/la64-sdk.tar.gz" -C "$HOME/la64"
+        # DuckDB.NET.Full 不提供 LA64 原生库；仅该平台跳过，其它 RID 仍运行完整 DuckDB 组。
         ls "$HOME/la64" | head -20
     - name: Install QEMU loong64 binfmt
       run: docker run --privileged --rm ghcr.io/loong64/binfmt --install all
@@ -364,6 +365,7 @@ jobs:
           -e DOTNET_ROLL_FORWARD=LatestMajor -e DOTNET_EnableWriteXorExecute=0 \
           ghcr.io/loong64/debian:trixie bash -c '
             set -e
+            export DEBIAN_FRONTEND=noninteractive
             apt-get update -qq || true
             apt-get install -y -qq ca-certificates libstdc++6 zlib1g libsqlite3-0 libunwind8 || true
             apt-get install -y -qq libssl3t64 || apt-get install -y -qq libssl3 || true
@@ -379,13 +381,14 @@ jobs:
             cp /opt/xunit/* /src/Bin/UnitTest/
             mkdir -p /src/TestResults
             cd /src/Bin/UnitTest
-            timeout 300m dotnet xunit.console.dll XUnitTest.XCode.dll \
+            timeout --verbose 30m dotnet xunit.console.dll XUnitTest.XCode.dll \
               -parallel none \
               -noclass XUnitTest.XCode.DataAccessLayer.MySqlTests \
               -noclass XUnitTest.XCode.DataAccessLayer.PostgreSQLTests \
               -noclass XUnitTest.XCode.DataAccessLayer.SqlServerTests \
               -nomethod XUnitTest.XCode.Configuration.SqlTemplateTests.EntityTestWithMySql \
-              -xml /src/TestResults/test-linux-la64.xml
+              -xml /src/TestResults/test-linux-la64.xml \
+              -noclass XUnitTest.XCode.DataAccessLayer.DuckDBTests
           '
     - name: Upload Test Results
       if: always()

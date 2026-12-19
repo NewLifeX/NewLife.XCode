@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Data.SQLite;
+using System.IO;
 using NewLife.Log;
 using XCode.DataAccessLayer;
 using Xunit;
@@ -75,16 +77,33 @@ public class DAL_TraceName_Tests
         Assert.Equal("Update:ChatMessage", $"{action}:{tables[0]}");
     }
 
-    [Fact]
+    [Fact(DisplayName = "对象命令入口执行 SQL，使用独立测试库")]
     public void TraceName_SkipsCommandExecution()
     {
-        // Execute(DbCommand) 走会话直接执行，命令文本由调用方设置；确认该入口可执行且 SQL 文本可解析出表名
-        var session = DAL.Create("Membership").Session;
-        using var cmd = session.CreateCommand("Select Count(*) From Role");
-        var n = session.Execute(cmd);
-        Assert.True(n >= -1, $"n={n}");
+        // Execute(DbCommand) 走会话直接执行，命令文本由调用方设置；独立临时库避免依赖其它用例的建表顺序
+        var file = Path.Combine(Path.GetTempPath(), $"xcode-trace-{Guid.NewGuid():N}.db");
+        try
+        {
+            DAL.AddConnStr("TraceName", $"Data Source={file}", null, "SQLite");
+            var session = DAL.Create("TraceName").Session;
+            session.Execute("Create Table Role (Id Integer Primary Key, Name Text)");
+            session.Execute("Insert Into Role (Id, Name) Values (1, 'admin')");
 
-        Assert.Equal("Select", DAL.GetSqlAction("Select Count(*) From Role"));
-        Assert.Contains("Role", DAL.GetTables("Select Count(*) From Role", true));
+            using var cmd = session.CreateCommand("Update Role Set Name='root' Where Id=1");
+            var n = session.Execute(cmd);
+            Assert.Equal(1, n);
+            Assert.Equal("root", session.ExecuteScalar<String>("Select Name From Role Where Id=1"));
+
+            Assert.Equal("Update", DAL.GetSqlAction(cmd.CommandText));
+            Assert.Contains("Role", DAL.GetTables(cmd.CommandText, true));
+            Assert.Equal("Select", DAL.GetSqlAction("Select Count(*) From Role"));
+            Assert.Contains("Role", DAL.GetTables("Select Count(*) From Role", true));
+        }
+        finally
+        {
+            SQLiteConnection.ClearAllPools();
+            DAL.ConnStrs?.Remove("TraceName");
+            if (File.Exists(file)) File.Delete(file);
+        }
     }
 }

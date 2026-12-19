@@ -75,7 +75,16 @@ jobs:
       # 不锁定 workload set，跟随当前 SDK 10.0.402 的默认版本
       run: dotnet workload install ios || sudo dotnet workload install ios
     - name: Run iOS smoke
+      env:
+        TIMEOUT: 600
       run: bash ./Samples/MobileSmoke/run-ios.sh
+    - name: Upload iOS smoke logs
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: mobile-ios-workflow
+        path: Bin/MobileSmoke/artifacts/**
+        if-no-files-found: ignore
     - name: Upload iOS artifacts
       if: always()
       uses: actions/upload-artifact@v7

@@ -75,7 +75,7 @@ jobs:
       # workload set 可独立更新，升级 set 时须同时核对其与 Xcode 的兼容性。
       # 10.0.402 仍会随新版本升级到需要 Xcode 27 的 manifest，不能用它锁定 iOS 工具链。
       run: |
-        dotnet workload install ios --version 10.402.0
+        dotnet workload install ios --version 10.0.402
         dotnet workload list || sudo dotnet workload list
     - name: Run iOS smoke
       env:

@@ -34,6 +34,7 @@
     <MtouchLink>None</MtouchLink>
     <!-- 此冒烟仅验证模拟器上的库加载和 API；iOS 原生 AOT 由 AotSmoke 和设备构建覆盖 -->
     <UseMonoRuntime>false</UseMonoRuntime>
+    <PublishReadyToRun>false</PublishReadyToRun>
     <RunAotCompilation>false</RunAotCompilation>
     <EnableAssemblyILStripping>false</EnableAssemblyILStripping>
   </PropertyGroup>

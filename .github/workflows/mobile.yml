@@ -77,8 +77,13 @@ jobs:
       # 因为 Emscripten/ToolChain 清单会与镜像另一条 SDK 中的版本冲突。
       run: |
         dotnet workload install ios --version 11.0.101
-        dotnet --info
-        dotnet workload list || sudo dotnet workload list
+        dotnet workload list
+        # 当前 workload set 缺 net10 CoreCLR runtime pack；官方 .NET 10.0.4xx band 注册受支持的独立 iOS 清单
+        dotnet --list-sdks
+        dotnet new globaljson --sdk-version 10.0.401 --roll-forward disable --force
+        dotnet workload install ios
+        dotnet workload list
+        rm global.json
     - name: Run iOS smoke
       env:
         TIMEOUT: 600

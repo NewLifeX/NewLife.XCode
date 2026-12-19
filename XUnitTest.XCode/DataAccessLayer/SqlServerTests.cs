@@ -136,12 +136,6 @@ public class SqlServerTests
 
         // 先准备新库再查询，不依赖上一条测试或服务器预置数据
         dal.Execute("Create Database [Membership_Test]");
-        // SQL Server 新建库后再连接可能存在短暂延迟，等待打开成功后再交给实体初始化
-        using (var dbConn = DbFactory.Create(DatabaseType.SqlServer).Factory.CreateConnection())
-        {
-            dbConn.ConnectionString = connStr;
-            dbConn.Open();
-        }
         Role.Meta.ConnName = "SqlServer_Select";
         Area.Meta.ConnName = "SqlServer_Select";
 
@@ -152,6 +146,7 @@ public class SqlServerTests
         Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable);
         Role.Meta.Session.InitData();
 
+        Assert.True(Role.FindCount() > 0);
         //// 创建数据库后，等待一段时间，否则可能出现找不到数据库的情况
         //Thread.Sleep(5_000);
 

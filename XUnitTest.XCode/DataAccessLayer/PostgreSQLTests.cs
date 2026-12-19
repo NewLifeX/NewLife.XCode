@@ -126,8 +126,10 @@ public class PostgreSQLTests
         Role.Meta.ConnName = "PgSql_Select";
         Area.Meta.ConnName = "PgSql_Select";
 
+        Assert.True(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
         Role.Meta.Session.InitData();
 
+        Assert.True(Role.FindCount() > 0);
         var count = Role.Meta.Count;
         Assert.True(count > 0);
 
@@ -169,8 +171,10 @@ public class PostgreSQLTests
         Role.Meta.ConnName = "PgSql_Table_Prefix";
         //Area.Meta.ConnName = "PgSql_Table_Prefix";
 
+        Assert.True(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
         Role.Meta.Session.InitData();
 
+        Assert.True(Role.FindCount() > 0);
         var count = Role.Meta.Count;
         Assert.True(count > 0);
 

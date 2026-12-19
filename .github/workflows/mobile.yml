@@ -64,7 +64,8 @@ jobs:
     - name: Setup dotNET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.0.402
+        # 与 workload set 11.101.0 配套，统一 11.0.100 的清单与工具链，避免镜像同时存在另一条 SDK 带的清单
+        dotnet-version: 11.0.101
     - name: Select Xcode
       run: |
         XCODE=$(ls -d /Applications/Xcode_26.0*.app | head -1)
@@ -72,10 +73,11 @@ jobs:
         sudo xcode-select -s "$XCODE"
         xcodebuild -version
     - name: Install iOS workload
-      # workload set 可独立更新，升级 set 时须同时核对其与 Xcode 的兼容性。
-      # 10.0.402 仍会随新版本升级到需要 Xcode 27 的 manifest，不能用它锁定 iOS 工具链。
+      # net10.0 目标使用本 set 中携带的 iOS 26.0 SDK；不能仅更换 10.0.402 的 iOS 清单，
+      # 因为 Emscripten/ToolChain 清单会与镜像另一条 SDK 中的版本冲突。
       run: |
-        dotnet workload install ios --version 10.0.402
+        dotnet workload install ios --version 11.101.0
+        dotnet --info
         dotnet workload list || sudo dotnet workload list
     - name: Run iOS smoke
       env:

@@ -146,6 +146,30 @@ public class ModelHelperTests
         Assert.Contains("RawType=\"array(varchar)\"", xml2);
     }
 
+    [Fact(DisplayName = "代码生成关闭可空上下文时不生成 key 问号")]
+    public void ImportCity_NonNullableSearchKey()
+    {
+        var file = "Model/City.xml";
+        var tables = ModelHelper.FromXml(File.ReadAllText(file.GetFullPath()), DAL.CreateTable, new EntityBuilderOption(), new NullableDictionary<String, String>(StringComparer.OrdinalIgnoreCase));
+        Assert.Single(tables);
+        var builder = new EntityBuilder
+        {
+            Table = tables[0],
+            Option = new EntityBuilderOption
+            {
+                ConnName = "MyConn",
+                Namespace = "Company.MyName",
+                Nullable = false,
+            },
+            Business = true,
+        };
+        builder.Execute();
+
+        var code = builder.ToString();
+        Assert.Contains("DateTime end, String key, PageParameter page)", code);
+        Assert.DoesNotContain("String? key", code);
+    }
+
     private String ReadTarget(String file, String text, Boolean overwrite = true)
     {        var target = "";
         // 统一转换分隔符，避免 Windows 风格路径在 Linux 等平台失效

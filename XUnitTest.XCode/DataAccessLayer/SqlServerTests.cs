@@ -90,20 +90,34 @@ public class SqlServerTests
     [Fact]
     public void MetaTest()
     {
-        var connStr = _ConnStr.Replace("Database=master;", "Database=Membership;");
-        DAL.AddConnStr("SqlServer_Meta", connStr, null, "SqlServer");
-        var dal = DAL.Create("SqlServer_Meta");
+        // 使用本轮唯一的测试库建表；镜像没有预置 Membership，不能依赖其它用例建库
+        DAL.AddConnStr("SqlServer_MetaAdmin", _ConnStr, null, "SqlServer");
+        var adminConn = DAL.Create("SqlServer_MetaAdmin");
+        var dbName = $"XCode_Meta_{Guid.NewGuid():N}";
+        var connStr = _ConnStr.Replace("Database=master;", $"Database={dbName};");
+        if (connStr == _ConnStr) throw new InvalidOperationException("SQL Server 测试连接必须指向 master 以创建隔离数据库");
+        try
+        {
+            adminConn.Execute($"Create Database [{dbName}]");
+            DAL.AddConnStr("SqlServer_Meta", connStr, null, "SqlServer");
+            var dal = DAL.Create("SqlServer_Meta");
+            Assert.True(dal.Db.CreateMetaData().CreateTable(User.Meta.Table.DataTable));
 
-        // 反向工程
-        dal.SetTables(User.Meta.Table.DataTable);
+            // 反向工程
+            dal.SetTables(User.Meta.Table.DataTable);
+            var tables = dal.Tables;
+            Assert.NotNull(tables);
+            Assert.True(tables.Count > 0);
 
-        var tables = dal.Tables;
-        Assert.NotNull(tables);
-        Assert.True(tables.Count > 0);
-
-        var tb = tables.FirstOrDefault(e => e.Name == "User");
-        Assert.NotNull(tb);
-        Assert.NotEmpty(tb.Description);
+            var tb = tables.FirstOrDefault(e => e.Name == "User");
+            Assert.NotNull(tb);
+            Assert.NotEmpty(tb.Description);
+        }
+        finally
+        {
+            try { adminConn.Execute($"Alter Database [{dbName}] Set Single_User With Rollback Immediate"); } catch { }
+            try { adminConn.Execute($"Drop Database [{dbName}]"); } catch { }
+        }
     }
 
     [Fact]
@@ -120,6 +134,14 @@ public class SqlServerTests
         var connStr = _ConnStr.Replace("Database=master;", "Database=Membership_Test;");
         DAL.AddConnStr("SqlServer_Select", connStr, null, "SqlServer");
 
+        // 先准备新库再查询，不依赖上一条测试或服务器预置数据
+        dal.Execute("Create Database [Membership_Test]");
+        // SQL Server 新建库后再连接可能存在短暂延迟，等待打开成功后再交给实体初始化
+        using (var dbConn = DbFactory.Create(DatabaseType.SqlServer).Factory.CreateConnection())
+        {
+            dbConn.ConnectionString = connStr;
+            dbConn.Open();
+        }
         Role.Meta.ConnName = "SqlServer_Select";
         Area.Meta.ConnName = "SqlServer_Select";
 
@@ -127,6 +149,7 @@ public class SqlServerTests
         Role.Meta.Session.Dal.Db.CommandTimeout = 120;
         Area.Meta.Session.Dal.Db.CommandTimeout = 120;
 
+        Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable);
         Role.Meta.Session.InitData();
 
         //// 创建数据库后，等待一段时间，否则可能出现找不到数据库的情况
@@ -181,6 +204,8 @@ public class SqlServerTests
         Role.Meta.ConnName = "SqlServer_Table_Prefix";
         //Area.Meta.ConnName = "SqlServer_Table_Prefix";
 
+        dal.Execute("Create Database [Membership_Table_Prefix]");
+        Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable);
         Role.Meta.Session.InitData();
 
         // Meta.Count 为非精确缓存值，初始化后可能仍为 0，改查精确行数

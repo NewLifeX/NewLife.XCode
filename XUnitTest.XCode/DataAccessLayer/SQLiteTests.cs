@@ -163,6 +163,7 @@ public class SQLiteTests
 
         try
         {
+            EnsureRoleTable(Role.Meta.Session.Dal);
             Role.Meta.Session.InitData();
 
             var count = Role.Meta.Count;
@@ -212,6 +213,7 @@ public class SQLiteTests
 
         try
         {
+            EnsureRoleTable(Role.Meta.Session.Dal);
             Role.Meta.Session.InitData();
 
             var count = Role.Meta.Count;
@@ -245,6 +247,8 @@ public class SQLiteTests
         }
     }
 
+    private static void EnsureRoleTable(DAL dal) => Assert.True(dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
+
     /// <summary>清空两种SQLite驱动的连接池，释放Windows下的文件句柄</summary>
     private static void ClearSqlitePools()
     {
@@ -259,7 +263,10 @@ public class SQLiteTests
 
     private IDisposable CreateForBatch(String action)
     {
-        var db = "Data\\Membership_Batch.db";
+        var db = $"Data\\Membership_Batch_{Rand.NextString(6)}.db";
+        var dbf = db.GetFullPath();
+        ClearSqlitePools();
+        TryDelete(dbf);
         DAL.AddConnStr("Membership_Batch_SQLite", $"Data Source={db}", null, "SQLite");
 
         var dt = Role2.Meta.Table.DataTable.Clone() as IDataTable;
@@ -269,12 +276,26 @@ public class SQLiteTests
         var split = Role2.Meta.CreateSplit("Membership_Batch_SQLite", dt.TableName);
 
         var session = Role2.Meta.Session;
+        Assert.True(session.Dal.Db.CreateMetaData().CreateTable(dt));
         session.Dal.SetTables(dt);
 
         // 清空数据
         session.Truncate();
 
-        return split;
+        return new BatchCleanup(split, () =>
+        {
+            ClearSqlitePools();
+            TryDelete(dbf);
+        });
+    }
+
+    private sealed class BatchCleanup(IDisposable split, Action cleanup) : IDisposable
+    {
+        public void Dispose()
+        {
+            split.Dispose();
+            cleanup();
+        }
     }
 
     [Fact]

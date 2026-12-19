@@ -78,9 +78,9 @@ jobs:
       run: |
         dotnet workload install ios --version 11.0.101
         dotnet workload list
-        # 当前 workload set 缺 net10 CoreCLR runtime pack；官方 .NET 10.0.4xx band 注册受支持的独立 iOS 清单
+        # 回归 11.0.101 的共享清单可能缺 net10 CoreCLR runtime；沿已安装的 .NET 10.0.4xx band 注册独立 iOS 清单
         dotnet --list-sdks
-        dotnet new globaljson --sdk-version 10.0.401 --roll-forward disable --force
+        dotnet new globaljson --sdk-version 10.0.404 --roll-forward disable --force
         dotnet workload install ios
         dotnet workload list
         rm global.json

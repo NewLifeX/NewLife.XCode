@@ -120,20 +120,21 @@ public class PostgreSQLTests
         }
         catch (Exception ex) { XTrace.WriteException(ex); }
 
-        Scope.AssertTrue(dal.Db.CreateMetaData().CreateDatabase("Membership_Test"));
+        dal.Db.CreateMetaData().CreateDatabase("Membership_Test");
+        Scope.AssertTrue(dal.Db.CreateMetaData().DatabaseExist("Membership_Test"), $"CreateDatabase failed; server={dal.Db.ServerVersion}");
         var connStr = _ConnStr.Replace("Database=postgres;", "Database=Membership_Test;");
         var connName = $"PgSql_Select_{Guid.NewGuid():N}";
         DAL.AddConnStr(connName, connStr, null, "PostgreSQL");
 
         Role.Meta.ConnName = connName;
         Area.Meta.ConnName = connName;
-
-        Scope.AssertTrue(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
+        Scope.AssertTrue(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable), $"Role table missing; database={Role.Meta.Session.Dal.Db.DatabaseName}");
+        // 对比直接初始化：Role.Meta 的全局连接别名在本进程可能已被其它测试使用
         Role.Meta.Session.InitData();
 
-        Scope.AssertTrue(Role.FindCount() > 0);
         var count = Role.Meta.Count;
-        Scope.AssertTrue(count > 0);
+        var roles = Role.FindCount();
+        Scope.AssertTrue(roles > 0 && count > 0, $"FindCount={roles}; Meta.Count={count}");
 
         var list = Role.FindAll();
         Scope.AssertEqual(4, list.Count);
@@ -157,8 +158,10 @@ public class PostgreSQLTests
 
     private static class Scope
     {
-        public static void AssertTrue(Boolean condition, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(condition))] String? expression = null) =>
-            Xunit.Assert.True(condition, $"{expression}; scope={Describe()}");
+        public static void AssertTrue(Boolean condition, String? message = null, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(condition))] String? expression = null)
+        {
+            if (!condition) Xunit.Assert.Fail($"{expression}; {message}; scope={Describe()}");
+        }
 
         public static void AssertEqual<T>(T expected, T actual, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(actual))] String? expression = null)
         {
@@ -188,7 +191,8 @@ public class PostgreSQLTests
         }
         catch (Exception ex) { XTrace.WriteException(ex); }
 
-        Scope.AssertTrue(dal.Db.CreateMetaData().CreateDatabase("Membership_Table_Prefix"));
+        dal.Db.CreateMetaData().CreateDatabase("Membership_Table_Prefix");
+        Scope.AssertTrue(dal.Db.CreateMetaData().DatabaseExist("Membership_Table_Prefix"), $"CreateDatabase failed; server={dal.Db.ServerVersion}; name={dal.Db.DatabaseName}");
 
         var connStr = _ConnStr.Replace("Database=postgres;", "Database=Membership_Table_Prefix;");
         connStr += ";TablePrefix=member_";
@@ -197,13 +201,12 @@ public class PostgreSQLTests
 
         Role.Meta.ConnName = connName;
         //Area.Meta.ConnName = "PgSql_Table_Prefix";
-
-        Scope.AssertTrue(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
+        Scope.AssertTrue(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable), $"Role table missing; database={Role.Meta.Session.Dal.Db.DatabaseName}");
         Role.Meta.Session.InitData();
 
-        Scope.AssertTrue(Role.FindCount() > 0);
         var count = Role.Meta.Count;
-        Scope.AssertTrue(count > 0);
+        var roles = Role.FindCount();
+        Scope.AssertTrue(roles > 0 && count > 0, $"FindCount={roles}; Meta.Count={count}");
 
         var list = Role.FindAll();
         Scope.AssertEqual(4, list.Count);

@@ -135,7 +135,7 @@ public class SqlServerTests
         DAL.AddConnStr("SqlServer_Select", connStr, null, "SqlServer");
 
         // 先准备新库再查询，不依赖上一条测试或服务器预置数据
-        dal.Execute("Create Database [Membership_Test]");
+        dal.Db.CreateMetaData().CreateDatabase("Membership_Test");
         Role.Meta.ConnName = "SqlServer_Select";
         Area.Meta.ConnName = "SqlServer_Select";
 
@@ -151,10 +151,10 @@ public class SqlServerTests
         //Thread.Sleep(5_000);
 
         var count = Role.Meta.Count;
-        Assert.True(count > 0);
+        Xunit.Assert.True(count > 0, $"Meta.Count={count}; FindCount={Role.FindCount()}; tables={Role.Meta.Session.Dal.Tables.Count}");
 
         var list = Role.FindAll();
-        Assert.True(list.Count >= 4);
+        Xunit.Assert.True(list.Count >= 4, $"FindAll.Count={list.Count}; FindCount={Role.FindCount()}; scope={Role.Meta.ConnName}");
 
         var list2 = Role.FindAll(Role._.Name == "管理员");
         Assert.Single(list2);
@@ -166,19 +166,16 @@ public class SqlServerTests
         Area.FetchAndSave();
 
         // 清理现场
-        Task.Run(() =>
+        try
         {
-            try
-            {
-                //dal.Execute("drop database membership_test");
-                dal.Db.CreateMetaData().DropDatabase("membership_test");
-            }
-            catch (Exception ex)
-            {
-                //XTrace.WriteException(ex);
-                XTrace.WriteLine(ex.Message);
-            }
-        });
+            //dal.Execute("drop database membership_test");
+            dal.Db.CreateMetaData().DropDatabase("membership_test");
+        }
+        catch (Exception ex)
+        {
+            //XTrace.WriteException(ex);
+            XTrace.WriteLine(ex.Message);
+        }
     }
 
     [Fact]
@@ -199,7 +196,7 @@ public class SqlServerTests
         Role.Meta.ConnName = "SqlServer_Table_Prefix";
         //Area.Meta.ConnName = "SqlServer_Table_Prefix";
 
-        dal.Execute("Create Database [Membership_Table_Prefix]");
+        dal.Db.CreateMetaData().CreateDatabase("Membership_Table_Prefix");
         Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable);
         Role.Meta.Session.InitData();
 
@@ -208,7 +205,7 @@ public class SqlServerTests
         Assert.True(count > 0);
 
         var list = Role.FindAll();
-        Assert.Equal(4, list.Count);
+        Xunit.Assert.True(list.Count == 4, $"FindAll.Count={list.Count}; FindCount={Role.FindCount()}; scope={Role.Meta.ConnName}; tables={Role.Meta.Session.Dal.Tables.Count}");
 
         var list2 = Role.FindAll(Role._.Name == "管理员");
         Assert.Single(list2);
@@ -217,19 +214,16 @@ public class SqlServerTests
         Assert.Equal(2, list3.Count);
 
         // 清理现场
-        Task.Run(() =>
+        try
         {
-            try
-            {
-                //dal.Execute("drop database membership_table_prefix");
-                dal.Db.CreateMetaData().DropDatabase("membership_table_prefix");
-            }
-            catch (Exception ex)
-            {
-                //XTrace.WriteException(ex);
-                XTrace.WriteLine(ex.Message);
-            }
-        });
+            //dal.Execute("drop database membership_table_prefix");
+            dal.Db.CreateMetaData().DropDatabase("membership_table_prefix");
+        }
+        catch (Exception ex)
+        {
+            //XTrace.WriteException(ex);
+            XTrace.WriteLine(ex.Message);
+        }
     }
 
     private IDisposable CreateForBatch(String action)

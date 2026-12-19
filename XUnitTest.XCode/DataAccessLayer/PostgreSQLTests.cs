@@ -120,27 +120,29 @@ public class PostgreSQLTests
         }
         catch (Exception ex) { XTrace.WriteException(ex); }
 
+        Scope.AssertTrue(dal.Db.CreateMetaData().CreateDatabase("Membership_Test"));
         var connStr = _ConnStr.Replace("Database=postgres;", "Database=Membership_Test;");
-        DAL.AddConnStr("PgSql_Select", connStr, null, "PostgreSQL");
+        var connName = $"PgSql_Select_{Guid.NewGuid():N}";
+        DAL.AddConnStr(connName, connStr, null, "PostgreSQL");
 
-        Role.Meta.ConnName = "PgSql_Select";
-        Area.Meta.ConnName = "PgSql_Select";
+        Role.Meta.ConnName = connName;
+        Area.Meta.ConnName = connName;
 
-        Assert.True(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
+        Scope.AssertTrue(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
         Role.Meta.Session.InitData();
 
-        Assert.True(Role.FindCount() > 0);
+        Scope.AssertTrue(Role.FindCount() > 0);
         var count = Role.Meta.Count;
-        Assert.True(count > 0);
+        Scope.AssertTrue(count > 0);
 
         var list = Role.FindAll();
-        Assert.Equal(4, list.Count);
+        Scope.AssertEqual(4, list.Count);
 
         var list2 = Role.FindAll(Role._.Name == "管理员");
-        Assert.Single(list2);
+        Scope.AssertSingle(list2);
 
         var list3 = Role.Search("用户", null);
-        Assert.Equal(2, list3.Count);
+        Scope.AssertEqual(2, list3.Count);
 
         // 来个耗时操作，把前面堵住
         Area.FetchAndSave();
@@ -151,6 +153,28 @@ public class PostgreSQLTests
             dal.Execute("drop database \"Membership_Test\"");
         }
         catch (Exception ex) { XTrace.WriteException(ex); }
+    }
+
+    private static class Scope
+    {
+        public static void AssertTrue(Boolean condition, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(condition))] String? expression = null) =>
+            Xunit.Assert.True(condition, $"{expression}; scope={Describe()}");
+
+        public static void AssertEqual<T>(T expected, T actual, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(actual))] String? expression = null)
+        {
+            if (!EqualityComparer<T>.Default.Equals(expected, actual))
+                Xunit.Assert.Fail($"Expected={expected}; {expression}={actual}; scope={Describe()}");
+        }
+
+        public static void AssertSingle<T>(IEnumerable<T> items, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(items))] String? expression = null)
+        {
+            var count = 0;
+            using var iterator = items.GetEnumerator();
+            while (count < 2 && iterator.MoveNext()) count++;
+            if (count != 1) Xunit.Assert.Fail($"Expected=1; {expression}.Count={count}; scope={Describe()}");
+        }
+
+        private static String Describe() => $"Role={Role.Meta.ConnName}/{Role.Meta.Count}; Area={Area.Meta.ConnName}/{Area.Meta.Count}; tables={Role.Meta.Session.Dal.Tables.Count}";
     }
 
     [PostgreSQLFact]
@@ -164,28 +188,31 @@ public class PostgreSQLTests
         }
         catch (Exception ex) { XTrace.WriteException(ex); }
 
+        Scope.AssertTrue(dal.Db.CreateMetaData().CreateDatabase("Membership_Table_Prefix"));
+
         var connStr = _ConnStr.Replace("Database=postgres;", "Database=Membership_Table_Prefix;");
         connStr += ";TablePrefix=member_";
-        DAL.AddConnStr("PgSql_Table_Prefix", connStr, null, "PostgreSQL");
+        var connName = $"PgSql_Table_Prefix_{Guid.NewGuid():N}";
+        DAL.AddConnStr(connName, connStr, null, "PostgreSQL");
 
-        Role.Meta.ConnName = "PgSql_Table_Prefix";
+        Role.Meta.ConnName = connName;
         //Area.Meta.ConnName = "PgSql_Table_Prefix";
 
-        Assert.True(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
+        Scope.AssertTrue(Role.Meta.Session.Dal.Db.CreateMetaData().CreateTable(Role.Meta.Table.DataTable));
         Role.Meta.Session.InitData();
 
-        Assert.True(Role.FindCount() > 0);
+        Scope.AssertTrue(Role.FindCount() > 0);
         var count = Role.Meta.Count;
-        Assert.True(count > 0);
+        Scope.AssertTrue(count > 0);
 
         var list = Role.FindAll();
-        Assert.Equal(4, list.Count);
+        Scope.AssertEqual(4, list.Count);
 
         var list2 = Role.FindAll(Role._.Name == "管理员");
-        Assert.Single(list2);
+        Scope.AssertSingle(list2);
 
         var list3 = Role.Search("用户", null);
-        Assert.Equal(2, list3.Count);
+        Scope.AssertEqual(2, list3.Count);
 
         // 清理现场
         try

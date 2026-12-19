@@ -237,13 +237,16 @@ public class PrestoTests
         var dal = PrestoDal("Presto_Live");
 
         var sql = dal.Db.PageSplit("select nationkey from tpch.tiny.nation", 2, 3, null);
-        Assert.Contains("offset 2", sql, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("limit 3", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("select nationkey from tpch.tiny.nation limit 3 offset 2", sql, StringComparer.OrdinalIgnoreCase);
 
-        // tpch 内置数据集不受业务库权限限制，可稳定验证分页与多行读取
-        var dt = dal.Query(sql);
+        // Presto 的 OFFSET 依赖会话开关；真实引擎验证首行与 LIMIT，并保留所有内置数据供分页定位
+        var baseline = dal.Query("select nationkey from tpch.tiny.nation limit 20");
+        Assert.NotNull(baseline);
+        Assert.Equal(20, baseline.Rows.Count);
+        var dt = dal.Query("select nationkey from tpch.tiny.nation limit 3");
         Assert.NotNull(dt);
         Assert.Equal(3, dt.Rows.Count);
+        Assert.Equal(baseline.Rows[0][0], dt.Rows[0][0]);
     }
 
     [Theory]
@@ -384,7 +387,14 @@ public class PrestoTests
         var db = DbFactory.Create(dbType);
 
         Assert.Equal("SELECT * FROM test limit 10", db.PageSplit("SELECT * FROM test", 0, 10, null));
-        Assert.Equal("SELECT * FROM test offset 10 limit 10", db.PageSplit("SELECT * FROM test", 10, 10, null));
+        Assert.Equal("SELECT * FROM test limit 20", db.PageSplit("SELECT * FROM test", 0, 20, null));
+        var page = dbType == DatabaseType.Presto
+            ? "SELECT * FROM test limit 10 offset 10"
+            : "SELECT * FROM test offset 10 limit 10";
+        Assert.Equal(page, db.PageSplit("SELECT * FROM test", 10, 10, null));
+        var initial = new SelectBuilder("SELECT * FROM test");
+        Assert.Equal("SELECT * FROM test limit 10", db.PageSplit(initial, 0, 10, null).ToString(), ignoreCase: true);
+        Assert.Throws<NotSupportedException>(() => db.PageSplit(initial, 10, 0));
     }
 
     [Theory]

@@ -321,20 +321,34 @@ internal abstract class PrestoBase : RemoteDb
     #endregion
 
     #region 分页
-    /// <summary>已重写。Presto/Trino 使用 OFFSET/LIMIT 分页</summary>
+    /// <summary>已重写。Presto/Trino 使用 LIMIT/OFFSET 分页，PrestoDB 必须将 LIMIT 放在前面</summary>
     /// <param name="sql">SQL语句</param>
     /// <param name="startRowIndex">开始行，0表示第一行</param>
     /// <param name="maximumRows">最大返回行数，0表示所有行</param>
     /// <param name="keyColumn">主键列</param>
-    /// <returns></returns>
-    public override String PageSplit(String sql, Int64 startRowIndex, Int64 maximumRows, String? keyColumn) => PageSplitByLimitOffset(sql, startRowIndex, maximumRows, true);
+    /// <returns>分页SQL</returns>
+    public override String PageSplit(String sql, Int64 startRowIndex, Int64 maximumRows, String? keyColumn)
+    {
+        var offsetFirst = Type == DatabaseType.Trino;
+        if (!offsetFirst && startRowIndex > 0 && maximumRows < 1)
+            throw new NotSupportedException(L.T("Fetching all rows after a given row is not supported!"));
+
+        return PageSplitByLimitOffset(sql, startRowIndex, maximumRows, offsetFirst);
+    }
 
     /// <summary>构造分页SQL</summary>
     /// <param name="builder">查询生成器</param>
     /// <param name="startRowIndex">开始行，0表示第一行</param>
     /// <param name="maximumRows">最大返回行数，0表示所有行</param>
     /// <returns>分页SQL</returns>
-    public override SelectBuilder PageSplit(SelectBuilder builder, Int64 startRowIndex, Int64 maximumRows) => PageSplitByLimitOffset(builder, startRowIndex, maximumRows, true);
+    public override SelectBuilder PageSplit(SelectBuilder builder, Int64 startRowIndex, Int64 maximumRows)
+    {
+        var offsetFirst = Type == DatabaseType.Trino;
+        if (!offsetFirst && startRowIndex > 0 && maximumRows < 1)
+            throw new NotSupportedException(L.T("Fetching all rows after a given row is not supported!"));
+
+        return PageSplitByLimitOffset(builder, startRowIndex, maximumRows, offsetFirst);
+    }
     #endregion
 }
 

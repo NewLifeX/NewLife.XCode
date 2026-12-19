@@ -76,7 +76,7 @@ jobs:
       # net10.0 目标使用本 set 中携带的 iOS 26.0 SDK；不能仅更换 10.0.402 的 iOS 清单，
       # 因为 Emscripten/ToolChain 清单会与镜像另一条 SDK 中的版本冲突。
       run: |
-        dotnet workload install ios --version 11.101.0
+        dotnet workload install ios --version 11.0.101
         dotnet --info
         dotnet workload list || sudo dotnet workload list
     - name: Run iOS smoke

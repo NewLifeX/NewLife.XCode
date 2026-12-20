@@ -33,6 +33,8 @@
     <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-ios'">13.0</SupportedOSPlatformVersion>
     <!-- .NET 11 iOS SDK 最低支持 iOS 15.0。 -->
     <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net11.0-ios'">15.0</SupportedOSPlatformVersion>
+    <!-- 手工 Info.plist 只提供应用清单；最低版本等平台字段由 SDK 按目标配置合并。 -->
+    <ValidateInfoPlistDependentProperties>false</ValidateInfoPlistDependentProperties>
     <MtouchLink>None</MtouchLink>
     <!-- 此冒烟在 .NET 11 模拟器上运行 CoreCLR，覆盖库加载和 API；iOS 原生 AOT 由 AotSmoke 和设备构建覆盖 -->
     <!-- .NET 11 SDK 的 net10 iOS 兼容配置只提供 Mono 运行包；勿关闭 Mono 而要求未发布的 .NET 10 CoreCLR 包。 -->

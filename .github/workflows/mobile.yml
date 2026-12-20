@@ -68,8 +68,8 @@ jobs:
         dotnet-version: 11.0.101
     - name: Select Xcode
       run: |
-        XCODE=$(ls -d /Applications/Xcode_26.0*.app | head -1)
-        if [ -z "$XCODE" ]; then echo "未找到 Xcode 26.0"; exit 1; fi
+        XCODE=$(ls -d /Applications/Xcode_27.2*.app | head -1)
+        if [ -z "$XCODE" ]; then echo "未找到 Xcode 27.2"; exit 1; fi
         sudo xcode-select -s "$XCODE"
         xcodebuild -version
     - name: Install iOS workload

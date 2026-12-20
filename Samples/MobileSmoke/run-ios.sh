@@ -14,8 +14,8 @@ mkdir -p "$ARTIFACTS"
 rm -f "$ARTIFACTS/ios-smoke.json"
 trap 'if [ -n "${UDID:-}" ]; then xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate '\''process == "MobileSmoke"'\'' > "$ARTIFACTS/ios.log" 2>&1 || true; fi' EXIT
 
-# 模拟器冒烟使用工具链提供的 CoreCLR 执行路径；iOS 原生 AOT 由 AotSmoke 的设备构建覆盖
-dotnet build "$PROJECT" -c "$CONFIGURATION" -f net11.0-ios -p:MobileSmokeTarget=ios -p:RuntimeIdentifier="$RUNTIME" -p:UseMonoRuntime=false -p:PublishReadyToRun=false -p:EnableAssemblyILStripping=false --nologo
+# 模拟器冒烟使用工具链提供的 CoreCLR 执行路径（锁定 Xcode 27.2 对应的 workload）；iOS 原生 AOT 由 AotSmoke 的设备构建覆盖
+dotnet build "$PROJECT" -c "$CONFIGURATION" -f net11.0-ios -p:TargetPlatformVersion=27.2 -p:MobileSmokeTarget=ios -p:RuntimeIdentifier="$RUNTIME" -p:UseMonoRuntime=false -p:PublishReadyToRun=false -p:EnableAssemblyILStripping=false --nologo
 
 APP="$(find "$ROOT/Bin/MobileSmoke" -maxdepth 6 -name "*.app" -print -quit)"
 if [ -z "$APP" ]; then

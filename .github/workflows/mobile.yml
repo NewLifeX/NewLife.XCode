@@ -76,11 +76,16 @@ jobs:
       # net10.0 目标使用本 set 中携带的 iOS 26.0 SDK；不能仅更换 10.0.402 的 iOS 清单，
       # 因为 Emscripten/ToolChain 清单会与镜像另一条 SDK 中的版本冲突。
       run: |
+        echo "DOTNET_ROOT=$DOTNET_ROOT"
+        dotnet --list-sdks
         dotnet workload install ios --version 11.0.101
         dotnet workload list
-        # 回归 11.0.101 的共享清单可能缺 net10 CoreCLR runtime；沿已安装的 .NET 10.0.4xx band 注册独立 iOS 清单
-        dotnet --list-sdks
-        dotnet new globaljson --sdk-version 10.0.404 --roll-forward disable --force
+        # 回归 11.0.101 的共享清单可能缺 net10 CoreCLR runtime；依赖的版本变化时从已安装的 10.0.4xx band 独立安装
+        SDK10=$(dotnet --list-sdks | awk '$1 ~ /^10\.0\.4/ { print $1; exit }')
+        if [ -z "$SDK10" ]; then echo "未找到可用于 CoreCLR 冒烟的 .NET 10.0.4xx SDK"; exit 1; fi
+        echo "Registering iOS manifests for SDK $SDK10"
+        { echo '{'; echo '  "sdk": {'; echo "    \"version\": \"$SDK10\""; echo '  }'; echo '}'; } > global.json
+        dotnet --version
         dotnet workload install ios
         dotnet workload list
         rm global.json

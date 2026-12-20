@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Veritabanı filtresi özyineleme derinliği {0} değerini aşıyor."
 "Type [{0}] must implement [{1}] or [{2}].": "[{0}] türü [{1}] veya [{2}] arabirimini uygulamalıdır."
 "Entity filter recursion depth exceeds {0}.": "Varlık filtresi özyineleme derinliği {0} değerini aşıyor."
+"first access": "ilk erişim"
+"forcibly expired": "zorla süresi doldu"
+"expired for {0:n2}s": "{0:n2} sn süredir süresi dolmuş"
+"validity {0}s, {1}": "geçerlilik {0} sn, {1}"
+"asynchronous cache refresh, {0}": "eşzamansız önbellek yenilemesi, {0}"

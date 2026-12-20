@@ -1,4 +1,4 @@
-# 多语言词表一致性校验：键集合、占位符、格式说明符
+﻿# 多语言词表一致性校验：键集合、占位符、格式说明符
 # 以基准语言文件（默认 zh-Hans.yml）为准，所有语言必须提供完全相同的键集合
 #
 # 用法：
@@ -304,7 +304,7 @@ if (!$SkipMessageCheck) {
         'XTrace\.WriteLine\(\s*"((?:[^"\\]|\\.)*)"',
         '[\w]*[Ll]og\??\.(?:Info|Error|Warn|Debug|Fatal)\(\s*"((?:[^"\\]|\\.)*)"',
         'WriteLog\(\s*"((?:[^"\\]|\\.)*)"',
-        'Localization\.Translate\(\s*"((?:[^"\\]|\\.)*)"'
+        'Localization\.Translate(?:ForLog)?\(\s*"((?:[^"\\]|\\.)*)"'
     )
     $sourceDirs = @($SourceDir | ForEach-Object {
         if ([IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $root $_ }

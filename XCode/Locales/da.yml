@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Databasefilterets rekursionsdybde overstiger {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Typen [{0}] skal implementere [{1}] eller [{2}]."
 "Entity filter recursion depth exceeds {0}.": "Entitetsfilterets rekursionsdybde overstiger {0}."
+"first access": "første adgang"
+"forcibly expired": "tvunget udløbet"
+"expired for {0:n2}s": "udløbet for {0:n2} s siden"
+"validity {0}s, {1}": "gyldighed {0} s, {1}"
+"asynchronous cache refresh, {0}": "asynkron cacheopdatering, {0}"

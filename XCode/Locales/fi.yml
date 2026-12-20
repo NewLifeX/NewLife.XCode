@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Tietokantasuodattimen rekursiosyvyys ylittää {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Tyypin [{0}] on toteutettava [{1}] tai [{2}]."
 "Entity filter recursion depth exceeds {0}.": "Entiteettisuodattimen rekursiosyvyys ylittää {0}."
+"first access": "ensimmäinen käyttö"
+"forcibly expired": "pakotetusti vanhentunut"
+"expired for {0:n2}s": "vanhentunut {0:n2} s sitten"
+"validity {0}s, {1}": "voimassaoloaika {0} s, {1}"
+"asynchronous cache refresh, {0}": "välimuistin asynkroninen päivitys, {0}"

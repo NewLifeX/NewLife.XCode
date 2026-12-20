@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Kedalaman rekursi penapis pangkalan data melebihi {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Jenis [{0}] mesti melaksanakan [{1}] atau [{2}]."
 "Entity filter recursion depth exceeds {0}.": "Kedalaman rekursi penapis entiti melebihi {0}."
+"first access": "akses pertama"
+"forcibly expired": "tamat tempoh secara paksa"
+"expired for {0:n2}s": "tamat tempoh sejak {0:n2} saat lalu"
+"validity {0}s, {1}": "kesahan {0} saat, {1}"
+"asynchronous cache refresh, {0}": "muat semula cache tak segerak, {0}"

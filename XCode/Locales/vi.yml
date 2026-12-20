@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Độ sâu đệ quy của bộ lọc cơ sở dữ liệu vượt quá {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Kiểu [{0}] phải triển khai [{1}] hoặc [{2}]."
 "Entity filter recursion depth exceeds {0}.": "Độ sâu đệ quy của bộ lọc thực thể vượt quá {0}."
+"first access": "truy cập lần đầu"
+"forcibly expired": "hết hạn cưỡng bức"
+"expired for {0:n2}s": "đã hết hạn {0:n2} giây"
+"validity {0}s, {1}": "hiệu lực {0} giây, {1}"
+"asynchronous cache refresh, {0}": "làm mới bộ đệm không đồng bộ, {0}"

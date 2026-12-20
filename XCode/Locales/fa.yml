@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "عمق بازگشت فیلتر پایگاه داده از {0} بیشتر است."
 "Type [{0}] must implement [{1}] or [{2}].": "نوع [{0}] باید [{1}] یا [{2}] را پیاده‌سازی کند."
 "Entity filter recursion depth exceeds {0}.": "عمق بازگشت فیلتر موجودیت از {0} بیشتر است."
+"first access": "نخستین دسترسی"
+"forcibly expired": "به‌زور منقضی شده"
+"expired for {0:n2}s": "{0:n2} ثانیه است که منقضی شده"
+"validity {0}s, {1}": "اعتبار {0} ثانیه، {1}"
+"asynchronous cache refresh, {0}": "بازخوانی ناهمگام حافظه نهان، {0}"

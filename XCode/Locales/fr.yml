@@ -655,3 +655,8 @@
 "Database filter recursion depth exceeds {0}.": "La profondeur de récursion du filtre de base de données dépasse {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Le type [{0}] doit implémenter [{1}] ou [{2}]."
 "Entity filter recursion depth exceeds {0}.": "La profondeur de récursion du filtre d'entité dépasse {0}."
+"first access": "premier accès"
+"forcibly expired": "expiré de force"
+"expired for {0:n2}s": "expiré depuis {0:n2} s"
+"validity {0}s, {1}": "validité {0} s, {1}"
+"asynchronous cache refresh, {0}": "actualisation asynchrone du cache, {0}"

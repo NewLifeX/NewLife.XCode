@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "데이터베이스 필터 재귀 깊이가 {0}을(를) 초과합니다."
 "Type [{0}] must implement [{1}] or [{2}].": "형식 [{0}]은(는) [{1}] 또는 [{2}]을(를) 구현해야 합니다."
 "Entity filter recursion depth exceeds {0}.": "엔터티 필터 재귀 깊이가 {0}을(를) 초과합니다."
+"first access": "첫 액세스"
+"forcibly expired": "강제 만료됨"
+"expired for {0:n2}s": "{0:n2}초 전에 만료됨"
+"validity {0}s, {1}": "유효 기간 {0}초, {1}"
+"asynchronous cache refresh, {0}": "비동기 캐시 새로 고침, {0}"

@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Глибина рекурсії фільтра бази даних перевищує {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Тип [{0}] має реалізовувати [{1}] або [{2}]."
 "Entity filter recursion depth exceeds {0}.": "Глибина рекурсії фільтра сутностей перевищує {0}."
+"first access": "перший доступ"
+"forcibly expired": "примусово прострочено"
+"expired for {0:n2}s": "прострочено на {0:n2} с"
+"validity {0}s, {1}": "термін дії {0} с, {1}"
+"asynchronous cache refresh, {0}": "асинхронне оновлення кешу, {0}"

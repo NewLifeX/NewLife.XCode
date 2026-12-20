@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using NewLife.Collections;
 using NewLife.Log;
 using NewLife.Threading;
@@ -133,7 +133,7 @@ public class EntityCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTy
             {
                 lock (_refresh)
                 {
-                    if (_Times == 0) UpdateCache("first time");
+                    if (_Times == 0) UpdateCache(Localization.TranslateForLog("first access"));
                 }
             }
             else
@@ -142,7 +142,7 @@ public class EntityCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTy
                 {
                     try
                     {
-                        if (_Times == 0) UpdateCache("first time");
+                        if (_Times == 0) UpdateCache(Localization.TranslateForLog("first access"));
                     }
                     finally
                     {
@@ -153,8 +153,10 @@ public class EntityCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTy
         }
         else
         {
-            var s = ExpiredTime == DateTime.MinValue ? "forcibly expired" : $"expired for {sec:n2}s";
-            var msg = $"validity {Expire}s, {s}";
+            var s = ExpiredTime == DateTime.MinValue
+                ? Localization.TranslateForLog("forcibly expired")
+                : Localization.TranslateForLog("expired for {0:n2}s", sec);
+            var msg = Localization.TranslateForLog("validity {0}s, {1}", Expire, s);
 
             // 频繁更新下，采用异步更新缓存，以提升吞吐。非频繁访问时（2倍超时），同步更新
             if (sec < Expire)
@@ -212,7 +214,7 @@ public class EntityCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTy
         // 控制只有一个线程能更新
         if (Interlocked.CompareExchange(ref _updating, 1, 0) != 0) return;
 
-        reason = $"asynchronous cache refresh, {reason}";
+        reason = Localization.TranslateForLog("asynchronous cache refresh, {0}", reason);
         WriteLog(reason);
         Consumer.Run(() => UpdateCache(reason, true));
     }
@@ -237,7 +239,7 @@ public class EntityCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTy
             if (ts > 0) ExpiredTime = TimerX.Now.AddSeconds(Expire);
 
             WriteLog("Updating (#{0}), reason: {1}", ts + 1, reason);
-            DAL.SetSpanTag($"{LogPrefix}Updating (#{ts + 1}), reason: {reason}");
+            DAL.SetSpanTag($"{LogPrefix}{Localization.TranslateForLog("Updating (#{0}), reason: {1}", ts + 1, reason)}");
 
             IList<TEntity>? loaded = null;
             try

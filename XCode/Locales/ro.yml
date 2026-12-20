@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Adâncimea recursiunii filtrului de bază de date depășește {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Tipul [{0}] trebuie să implementeze [{1}] sau [{2}]."
 "Entity filter recursion depth exceeds {0}.": "Adâncimea recursiunii filtrului de entitate depășește {0}."
+"first access": "primul acces"
+"forcibly expired": "expirat forțat"
+"expired for {0:n2}s": "expirat de {0:n2} s"
+"validity {0}s, {1}": "valabilitate {0} s, {1}"
+"asynchronous cache refresh, {0}": "reîmprospătare asincronă a cache-ului, {0}"

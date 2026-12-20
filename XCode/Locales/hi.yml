@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "डेटाबेस फ़िल्टर की पुनरावृत्ति गहराई {0} से अधिक है।"
 "Type [{0}] must implement [{1}] or [{2}].": "प्रकार [{0}] को [{1}] या [{2}] लागू करना चाहिए।"
 "Entity filter recursion depth exceeds {0}.": "एंटिटी फ़िल्टर की पुनरावृत्ति गहराई {0} से अधिक है।"
+"first access": "पहला एक्सेस"
+"forcibly expired": "बलपूर्वक समाप्त"
+"expired for {0:n2}s": "{0:n2} सेकंड से समाप्त"
+"validity {0}s, {1}": "वैधता {0} सेकंड, {1}"
+"asynchronous cache refresh, {0}": "असिंक्रोनस कैश रिफ़्रेश, {0}"

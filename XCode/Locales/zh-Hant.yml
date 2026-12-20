@@ -657,3 +657,8 @@
 "Database filter recursion depth exceeds {0}.": "資料庫過濾器遞迴深度超過{0}。"
 "Type [{0}] must implement [{1}] or [{2}].": "類型[{0}]需要實作[{1}]或[{2}]介面。"
 "Entity filter recursion depth exceeds {0}.": "實體過濾器遞迴深度超過{0}。"
+"first access": "首次存取"
+"forcibly expired": "已強制過期"
+"expired for {0:n2}s": "已過期{0:n2}秒"
+"validity {0}s, {1}": "有效期{0}秒，{1}"
+"asynchronous cache refresh, {0}": "非同步重新整理快取，{0}"

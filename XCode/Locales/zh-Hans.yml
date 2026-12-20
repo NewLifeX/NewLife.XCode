@@ -435,3 +435,8 @@
 "Database filter recursion depth exceeds {0}.": "数据库过滤器递归深度超过{0}。"
 "Type [{0}] must implement [{1}] or [{2}].": "类型[{0}]需要实现[{1}]或[{2}]接口。"
 "Entity filter recursion depth exceeds {0}.": "实体过滤器递归深度超过{0}。"
+"first access": "首次访问"
+"forcibly expired": "已强制过期"
+"expired for {0:n2}s": "已过期{0:n2}秒"
+"validity {0}s, {1}": "有效期{0}秒，{1}"
+"asynchronous cache refresh, {0}": "异步刷新缓存，{0}"

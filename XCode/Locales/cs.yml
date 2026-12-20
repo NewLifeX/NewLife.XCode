@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "Hloubka rekurze databázového filtru překračuje {0}."
 "Type [{0}] must implement [{1}] or [{2}].": "Typ [{0}] musí implementovat [{1}] nebo [{2}]."
 "Entity filter recursion depth exceeds {0}.": "Hloubka rekurze filtru entit překračuje {0}."
+"first access": "první přístup"
+"forcibly expired": "vynuceně vypršela platnost"
+"expired for {0:n2}s": "platnost vypršela před {0:n2} s"
+"validity {0}s, {1}": "platnost {0} s, {1}"
+"asynchronous cache refresh, {0}": "asynchronní aktualizace mezipaměti, {0}"

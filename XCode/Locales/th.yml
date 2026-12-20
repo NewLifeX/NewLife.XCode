@@ -647,3 +647,8 @@
 "Database filter recursion depth exceeds {0}.": "ความลึกการเรียกซ้ำของตัวกรองฐานข้อมูลเกิน {0}"
 "Type [{0}] must implement [{1}] or [{2}].": "ชนิด [{0}] ต้องใช้งาน [{1}] หรือ [{2}]"
 "Entity filter recursion depth exceeds {0}.": "ความลึกการเรียกซ้ำของตัวกรองเอนทิตีเกิน {0}"
+"first access": "การเข้าถึงครั้งแรก"
+"forcibly expired": "หมดอายุโดยบังคับ"
+"expired for {0:n2}s": "หมดอายุแล้ว {0:n2} วินาที"
+"validity {0}s, {1}": "อายุการใช้งาน {0} วินาที, {1}"
+"asynchronous cache refresh, {0}": "รีเฟรชแคชแบบอะซิงโครนัส, {0}"

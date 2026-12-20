@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using NewLife;
 using NewLife.Log;
@@ -56,6 +56,17 @@ public class PrefixedLogTests
             Assert.Equal("事务[t1]无法重新启动。", Localization.TranslateForLog("Transaction [{0}] cannot be restarted.", "t1"));
             Assert.Equal("InfluxDB 不支持事务。", Localization.TranslateForLog("InfluxDB does not support transactions."));
             Assert.Contains("SonnetDB", Localization.TranslateForLog("SonnetDB does not yet support persisting table and column comments. See SonnetDB issue #237; the capability must be implemented and released."));
+
+            // 缓存刷新原因由多段模板组合，必须逐段使用日志语言翻译，避免中文日志里夹杂英文原因
+            Assert.Equal("首次访问", Localization.TranslateForLog("first access"));
+            Assert.Equal("已强制过期", Localization.TranslateForLog("forcibly expired"));
+            var expired = Localization.TranslateForLog("expired for {0:n2}s", 0.23);
+            var validity = Localization.TranslateForLog("validity {0}s, {1}", 10, expired);
+            var asyncReason = Localization.TranslateForLog("asynchronous cache refresh, {0}", validity);
+            Assert.Equal("已过期0.23秒", expired);
+            Assert.Equal("有效期10秒，已过期0.23秒", validity);
+            Assert.Equal("异步刷新缓存，有效期10秒，已过期0.23秒", asyncReason);
+            Assert.Equal("正在更新（第40次），原因：异步刷新缓存，有效期10秒，已过期0.23秒", Localization.TranslateForLog("Updating (#{0}), reason: {1}", 40, asyncReason));
         }
         finally
         {
@@ -177,6 +188,11 @@ public class PrefixedLogTests
             "No relation key is set.",
             "Detected secondary cache version change {0} => {1}; expiring local cache",
             "Updating (#{0}), reason: {1}",
+            "first access",
+            "forcibly expired",
+            "expired for {0:n2}s",
+            "validity {0}s, {1}",
+            "asynchronous cache refresh, {0}",
         };
         try
         {

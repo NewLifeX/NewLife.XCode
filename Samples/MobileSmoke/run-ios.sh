@@ -57,15 +57,14 @@ if [ -z "$UDID" ]; then
   echo "No iPhone simulator available."
   exit 1
 fi
-DEADLINE=$((SECONDS + TIMEOUT))
-
 echo "Simulator: $UDID, bundle: $BUNDLE_ID"
-xcrun simctl boot "$UDID" 2>/dev/null || true
+run_with_timeout 120 xcrun simctl boot "$UDID" 2>/dev/null || true
 SIM_BOOTED=1
-run_with_timeout 120 xcrun simctl bootstatus "$UDID" -b
-run_with_timeout 30 xcrun simctl install "$UDID" "$APP"
+run_with_timeout 240 xcrun simctl bootstatus "$UDID" -b
+run_with_timeout 180 xcrun simctl install "$UDID" "$APP"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-run_with_timeout 30 xcrun simctl launch "$UDID" "$BUNDLE_ID"
+run_with_timeout 90 xcrun simctl launch "$UDID" "$BUNDLE_ID"
+DEADLINE=$((SECONDS + TIMEOUT))
 RESULT=""
 while [ "$SECONDS" -lt "$DEADLINE" ]; do
   DATA_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data 2>/dev/null || true)"

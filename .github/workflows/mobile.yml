@@ -55,7 +55,8 @@ jobs:
   # iOS 模拟器：构建 .app 并安装运行，读取应用容器内的 smoke.json。
   ios:
     name: ios simulator
-    runs-on: macos-26
+    # .NET 11 iOS 27.2 CoreCLR 需要 Xcode 27.2；标准 macos-26 镜像不含该版本。
+    runs-on: xcode-27
     timeout-minutes: 45
     continue-on-error: true
 

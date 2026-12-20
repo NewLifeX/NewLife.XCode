@@ -115,6 +115,7 @@ Run("8.实体 CRUD（NovaDb 嵌入库）", () =>
         Console.WriteLine($"    (FindAll raw IDs={String.Join(",", rows.Select(r => r.ID))}; Name={rows.FirstOrDefault()?.Name})");
         Console.WriteLine($"    (FindByKey(1)=null; ID={e.ID}; rows={rows.Count}; first={rows.FirstOrDefault()?.ID}/{rows.FirstOrDefault()?.Name}; key={SmokeUser.Meta.Unique?.Name}/{SmokeUser.Meta.Unique?.IsIdentity}; table={SmokeUser.Meta.TableName}; idValue={e["ID"]})");
     }
+    if (q == null) Console.WriteLine($"    (After FindByKey: row count={SmokeUser.FindCount()}, all IDs={String.Join(",", SmokeUser.FindAll().Select(r => r.ID))})");
     var ok2 = q != null && q.Name == "aot";
 
     q!.Name = "aot2";

@@ -58,7 +58,6 @@ jobs:
     # xcode-27 镜像含 Xcode 27.2；标准 macos-26 只有 26.x，无法构建 net11 iOS 27.2 CoreCLR。
     runs-on: xcode-27
     timeout-minutes: 45
-    continue-on-error: true
 
     steps:
     - uses: actions/checkout@v7

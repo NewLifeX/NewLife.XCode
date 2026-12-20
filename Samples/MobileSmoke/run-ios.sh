@@ -9,10 +9,33 @@ BUNDLE_ID="com.newlife.smoke.xcode"
 TIMEOUT="${TIMEOUT:-180}"
 ARTIFACTS="$ROOT/Bin/MobileSmoke/artifacts"
 
+# macOS runner 不提供 GNU timeout；用 Python 子进程超时封装，避免命令缺失或卡死。
+run_with_timeout() {
+  local seconds="$1"
+  shift
+  python3 -c '
+import subprocess, sys
+seconds = int(sys.argv[1])
+command = sys.argv[2:]
+try:
+    result = subprocess.run(command, timeout=seconds)
+except subprocess.TimeoutExpired:
+    print(f"Timed out after {seconds}s: {command}", file=sys.stderr)
+    sys.exit(124)
+sys.exit(result.returncode)
+' "$seconds" "$@"
+}
+
 mkdir -p "$ARTIFACTS"
 # 整个冒烟有硬时限，不能把构建遗留的文件当作本次结果
 rm -f "$ARTIFACTS/ios-smoke.json"
-trap 'if [ -n "${UDID:-}" ]; then xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate '\''process == "MobileSmoke"'\'' > "$ARTIFACTS/ios.log" 2>&1 || true; fi' EXIT
+SIM_BOOTED=0
+collect_logs() {
+  if [ -n "${UDID:-}" ] && [ "$SIM_BOOTED" = 1 ]; then
+    run_with_timeout 60 xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "MobileSmoke"' > "$ARTIFACTS/ios.log" 2>&1 || true
+  fi
+}
+trap collect_logs EXIT
 
 # 模拟器冒烟使用工具链提供的 CoreCLR 执行路径（锁定 Xcode 27.2 对应的 workload）；iOS 原生 AOT 由 AotSmoke 的设备构建覆盖
 dotnet build "$PROJECT" -c "$CONFIGURATION" -f net11.0-ios -p:MobileSmokeTarget=ios -p:RuntimeIdentifier="$RUNTIME" -p:UseMonoRuntime=false -p:PublishReadyToRun=false -p:EnableAssemblyILStripping=false --nologo
@@ -38,10 +61,11 @@ DEADLINE=$((SECONDS + TIMEOUT))
 
 echo "Simulator: $UDID, bundle: $BUNDLE_ID"
 xcrun simctl boot "$UDID" 2>/dev/null || true
-timeout 120 xcrun simctl bootstatus "$UDID" -b
-timeout 30 xcrun simctl install "$UDID" "$APP"
+SIM_BOOTED=1
+run_with_timeout 120 xcrun simctl bootstatus "$UDID" -b
+run_with_timeout 30 xcrun simctl install "$UDID" "$APP"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-timeout 30 xcrun simctl launch "$UDID" "$BUNDLE_ID"
+run_with_timeout 30 xcrun simctl launch "$UDID" "$BUNDLE_ID"
 RESULT=""
 while [ "$SECONDS" -lt "$DEADLINE" ]; do
   DATA_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data 2>/dev/null || true)"

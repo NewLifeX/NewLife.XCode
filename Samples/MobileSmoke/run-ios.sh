@@ -52,21 +52,31 @@ if [ ! -f "$APP_PLIST" ]; then
   exit 1
 fi
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PLIST")"
-UDID="${SIM_UDID:-$(run_with_timeout 30 xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')}"
+if [ -n "${SIM_UDID:-}" ]; then
+  UDID="$SIM_UDID"
+else
+  DEVICES="$(run_with_timeout 30 xcrun simctl list devices available)"
+  echo "Available iPhone simulators:"
+  printf '%s\n' "$DEVICES" | awk '/iPhone/ { print }'
+  UDID="$(printf '%s\n' "$DEVICES" | awk -F '[()]' '/iPhone/ && /Booted/ { print $2; exit }')"
+  if [ -z "$UDID" ]; then
+    UDID="$(printf '%s\n' "$DEVICES" | awk -F '[()]' '/iPhone/ { print $2; exit }')"
+  fi
+fi
 if [ -z "$UDID" ]; then
   echo "No iPhone simulator available."
   exit 1
 fi
 echo "Simulator: $UDID, bundle: $BUNDLE_ID"
 echo "Booting simulator..."
-run_with_timeout 120 xcrun simctl boot "$UDID" 2>/dev/null || true
+run_with_timeout 180 xcrun simctl boot "$UDID" 2>/dev/null || true
 SIM_BOOTED=1
-run_with_timeout 240 xcrun simctl bootstatus "$UDID" -b
+run_with_timeout 600 xcrun simctl bootstatus "$UDID" -b
 echo "Installing app..."
-run_with_timeout 180 xcrun simctl install "$UDID" "$APP"
+run_with_timeout 300 xcrun simctl install "$UDID" "$APP"
 run_with_timeout 30 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 echo "Launching app..."
-run_with_timeout 90 xcrun simctl launch "$UDID" "$BUNDLE_ID"
+run_with_timeout 120 xcrun simctl launch "$UDID" "$BUNDLE_ID"
 DEADLINE=$((SECONDS + TIMEOUT))
 RESULT=""
 while [ "$SECONDS" -lt "$DEADLINE" ]; do

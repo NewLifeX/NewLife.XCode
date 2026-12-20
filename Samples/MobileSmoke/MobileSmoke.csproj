@@ -33,11 +33,18 @@
     <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
     <MtouchLink>None</MtouchLink>
     <!-- 此冒烟仅验证模拟器上的库加载和 API；iOS 原生 AOT 由 AotSmoke 和设备构建覆盖 -->
-    <UseMonoRuntime>false</UseMonoRuntime>
+    <!-- .NET 11 SDK 的 net10 iOS 兼容配置只提供 Mono 运行包；勿关闭 Mono 而要求未发布的 .NET 10 CoreCLR 包。 -->
+    <UseMonoRuntime>true</UseMonoRuntime>
     <PublishReadyToRun>false</PublishReadyToRun>
     <RunAotCompilation>false</RunAotCompilation>
     <EnableAssemblyILStripping>false</EnableAssemblyILStripping>
   </PropertyGroup>
+
+  <!-- 适配 net11 iOS 的 net10 兼容清单：只有 Mono 运行包，默认 CoreCLR 标识会落空；.NET 10 独立工作负载不重复指定 Mono 标签。 -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-ios' And '$(UseMonoRuntime)' == 'true' And '$(NETCoreSdkVersion)' != '' And $([MSBuild]::VersionGreaterThanOrEquals($(NETCoreSdkVersion), 11.0))">
+    <FrameworkReference Update="Microsoft.NETCore.App" RuntimePackLabels="Mono" />
+    <KnownRuntimePack Remove="@(KnownRuntimePack -> WithMetadataValue('Identity', 'Microsoft.NETCore.App')->WithMetadataValue('RuntimePackLabels', ''))" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\XCode/XCode.csproj" />

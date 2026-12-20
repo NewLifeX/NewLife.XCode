@@ -15,7 +15,7 @@ rm -f "$ARTIFACTS/ios-smoke.json"
 trap 'if [ -n "${UDID:-}" ]; then xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate '\''process == "MobileSmoke"'\'' > "$ARTIFACTS/ios.log" 2>&1 || true; fi' EXIT
 
 # 模拟器冒烟使用工具链提供的 CoreCLR；iOS 原生 AOT 由 AotSmoke 的设备构建覆盖
-dotnet build "$PROJECT" -c "$CONFIGURATION" -f net10.0-ios -p:MobileSmokeTarget=ios -p:RuntimeIdentifier="$RUNTIME" -p:UseMonoRuntime=false -p:PublishReadyToRun=false -p:RunAotCompilation=false -p:EnableAssemblyILStripping=false --nologo
+dotnet build "$PROJECT" -c "$CONFIGURATION" -f net10.0-ios -p:MobileSmokeTarget=ios -p:RuntimeIdentifier="$RUNTIME" -p:UseMonoRuntime=true -p:PublishReadyToRun=false -p:RunAotCompilation=false -p:EnableAssemblyILStripping=false --nologo
 
 APP="$(find "$ROOT/Bin/MobileSmoke" -maxdepth 6 -name "*.app" -print -quit)"
 if [ -z "$APP" ]; then

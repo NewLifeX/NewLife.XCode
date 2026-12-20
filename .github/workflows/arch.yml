@@ -2,7 +2,7 @@ name: arch
 
 # 指令集兼容矩阵：宿主 x64 SDK 构建与架构无关的 IL，容器内用目标架构 .NET 运行时执行冒烟。
 # riscv64 使用社区运行时（无 NuGet runtime pack），s390x 使用 Ubuntu 官方 dotnet-runtime-10.0（同时验证大端字节序）。
-# 观察期（continue-on-error），稳定全绿后转阻断。
+# 两路均为阻断项；任一路由失败都会使工作流失败。
 on:
   push:
     branches: [ '*' ]
@@ -15,7 +15,6 @@ jobs:
     name: arch (linux-riscv64 qemu)
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    continue-on-error: true
 
     steps:
     - uses: actions/checkout@v7
@@ -57,7 +56,6 @@ jobs:
     name: arch (linux-s390x qemu)
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    continue-on-error: true
 
     steps:
     - uses: actions/checkout@v7

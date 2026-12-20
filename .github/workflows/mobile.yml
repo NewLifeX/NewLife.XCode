@@ -55,7 +55,7 @@ jobs:
   # iOS 模拟器：构建 .app 并安装运行，读取应用容器内的 smoke.json。
   ios:
     name: ios simulator
-    # .NET 11 iOS 27.2 CoreCLR 需要 Xcode 27.2；标准 macos-26 镜像不含该版本。
+    # xcode-27 镜像含 Xcode 27.2；标准 macos-26 只有 26.x，无法构建 net11 iOS 27.2 CoreCLR。
     runs-on: xcode-27
     timeout-minutes: 45
     continue-on-error: true
@@ -69,7 +69,7 @@ jobs:
         dotnet-version: 11.0.101
     - name: Select Xcode
       run: |
-        XCODE=$(ls -d /Applications/Xcode_27.2*.app | head -1)
+        XCODE=$(ls -d /Applications/Xcode_27.2.app /Applications/Xcode_27.2*.app 2>/dev/null | head -1)
         if [ -z "$XCODE" ]; then echo "未找到 Xcode 27.2"; exit 1; fi
         sudo xcode-select -s "$XCODE"
         xcodebuild -version

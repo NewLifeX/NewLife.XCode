@@ -2,10 +2,10 @@
 
   <!-- 移动端兼容冒烟：在主库之上运行核心 API，Android 跑模拟器、iOS 跑模拟器 -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0-android;net10.0-ios</TargetFrameworks>
+    <TargetFrameworks>net11.0-android;net11.0-ios</TargetFrameworks>
     <!-- CI 仅安装单一平台工作负载时，用 MobileSmokeTarget 收窄目标，避免另一个平台触发 NETSDK1178 -->
-    <TargetFrameworks Condition="'$(MobileSmokeTarget)' == 'android'">net10.0-android</TargetFrameworks>
-    <TargetFrameworks Condition="'$(MobileSmokeTarget)' == 'ios'">net10.0-ios</TargetFrameworks>
+    <TargetFrameworks Condition="'$(MobileSmokeTarget)' == 'android'">net11.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="'$(MobileSmokeTarget)' == 'ios'">net11.0-ios</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -32,19 +32,13 @@
   <PropertyGroup Condition="$(TargetFramework.Contains('-ios'))">
     <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
     <MtouchLink>None</MtouchLink>
-    <!-- 此冒烟仅验证模拟器上的库加载和 API；iOS 原生 AOT 由 AotSmoke 和设备构建覆盖 -->
+    <!-- 此冒烟在 .NET 11 模拟器上运行 CoreCLR，覆盖库加载和 API；iOS 原生 AOT 由 AotSmoke 和设备构建覆盖 -->
     <!-- .NET 11 SDK 的 net10 iOS 兼容配置只提供 Mono 运行包；勿关闭 Mono 而要求未发布的 .NET 10 CoreCLR 包。 -->
-    <UseMonoRuntime>true</UseMonoRuntime>
+    <UseMonoRuntime>false</UseMonoRuntime>
     <PublishReadyToRun>false</PublishReadyToRun>
     <RunAotCompilation>false</RunAotCompilation>
     <EnableAssemblyILStripping>false</EnableAssemblyILStripping>
   </PropertyGroup>
-
-  <!-- 适配 net11 iOS 的 net10 兼容清单：只有 Mono 运行包，默认 CoreCLR 标识会落空；.NET 10 独立工作负载不重复指定 Mono 标签。 -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-ios' And '$(UseMonoRuntime)' == 'true' And '$(NETCoreSdkVersion)' != '' And $([MSBuild]::VersionGreaterThanOrEquals($(NETCoreSdkVersion), 11.0))">
-    <FrameworkReference Update="Microsoft.NETCore.App" RuntimePackLabels="Mono" />
-    <KnownRuntimePack Remove="@(KnownRuntimePack -> WithMetadataValue('Identity', 'Microsoft.NETCore.App')->WithMetadataValue('RuntimePackLabels', ''))" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\XCode/XCode.csproj" />

@@ -637,6 +637,8 @@ internal class PostgreSQLMetaData : RemoteDbMetaData
 
     protected override void FixTable(IDataTable table, DataRow dr, IDictionary<String, DataTable?>? data)
     {
+        if (TryGetDataRowValue(dr, "TABLE_SCHEMA", out String? schema)) table.Owner = schema;
+
         // 注释
         if (TryGetDataRowValue(dr, "TABLE_COMMENT", out String? comment)) table.Description = comment;
 
@@ -783,6 +785,16 @@ internal class PostgreSQLMetaData : RemoteDbMetaData
 
     public override String DropDatabaseSQL(String dbname) => $"Drop Database If Exists {Database.FormatName(dbname)}";
 
+    /// <inheritdoc/>
+    public override String DropIndexSQL(IDataIndex index)
+    {
+        var name = QuoteIdentifier(index.Name!);
+        var schema = index.Table.Owner;
+        return $"Drop Index {(schema.IsNullOrEmpty() ? name : $"{QuoteIdentifier(schema)}.{name}")}";
+    }
+
+    private static String QuoteIdentifier(String name) => $"\"{name.Replace("\"", "\"\"")}\"";
+
     public override String CreateTableSQL(IDataTable table)
     {
         var fs = new List<IDataColumn>(table.Columns);
@@ -894,27 +906,32 @@ order by
             }
         }
 
-        var idxs = tables.SelectMany(f => f.Indexes.Select(f => f.Name)).ToArray();
-        if (idxs.Length > 0)
+        // Npgsql 的 Indexes 架构集合不包含索引的唯一性和主键标记。
+        if (tables.Any(table => table.Indexes.Count > 0))
         {
-            var idx_sql = $"SELECT conname FROM pg_constraint WHERE contype = 'p' AND conname IN (" +
-                $"{String.Join(",", idxs.Select(f => $"'{f}'"))})";
-            ds = session.Query(idx_sql);
+            const String indexSql = @"select ns.nspname, tbl.relname, idx.relname, i.indisunique, i.indisprimary
+from pg_catalog.pg_index i
+join pg_catalog.pg_class tbl on tbl.oid = i.indrelid
+join pg_catalog.pg_class idx on idx.oid = i.indexrelid
+join pg_catalog.pg_namespace ns on ns.oid = tbl.relnamespace
+where ns.nspname not in ('pg_catalog', 'pg_toast', 'information_schema')";
+            ds = session.Query(indexSql);
             if (ds.Tables.Count != 0)
             {
-                var dt = ds.Tables[0]!;
-                var set = new HashSet<String>();
-                foreach (DataRow dr in dt.Rows)
+                var flags = new Dictionary<(String Schema, String Table, String Index), (Boolean Unique, Boolean Primary)>();
+                foreach (DataRow row in ds.Tables[0]!.Rows)
                 {
-                    set.Add(Convert.ToString(dr[0]) ?? "");
+                    flags[(row[0] + "", row[1] + "", row[2] + "")] = ((Boolean)row[3], (Boolean)row[4]);
                 }
-                if (set.Count > 0)
+
+                foreach (var table in tables)
                 {
-                    foreach (var tbl in tables)
+                    foreach (var index in table.Indexes)
                     {
-                        foreach (var idx in tbl.Indexes)
+                        if (flags.TryGetValue((table.Owner ?? "", table.TableName, index.Name ?? ""), out var flag))
                         {
-                            if (!String.IsNullOrWhiteSpace(idx.Name) && set.Contains(idx.Name!)) idx.PrimaryKey = true;
+                            index.Unique = flag.Unique;
+                            index.PrimaryKey = flag.Primary;
                         }
                     }
                 }

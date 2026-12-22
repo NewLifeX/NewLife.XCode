@@ -293,6 +293,42 @@ public class PostgreSQLTests
         Assert.DoesNotContain(table.TableName, tableNames);
     }
 
+    [PostgreSQLFact(DisplayName = "读取 PostgreSQL 表时保留唯一索引和主键标记")]
+    public void IndexMetadataPreservesUniqueness()
+    {
+        var tableName = $"index_metadata_{Guid.NewGuid():N}";
+        var uniqueName = $"iu_{tableName}";
+        var ordinaryName = $"ix_{tableName}";
+        DAL.AddConnStr(tableName, _ConnStr, null, "PostgreSQL");
+        var db = DAL.Create(tableName).Db;
+        var session = db.CreateSession();
+        var meta = db.CreateMetaData();
+
+        session.Execute($"Create Table public.{tableName} (id integer primary key, code integer, value integer)");
+        try
+        {
+            session.Execute($"Create Unique Index {uniqueName} On public.{tableName} (code)");
+            session.Execute($"Create Index {ordinaryName} On public.{tableName} (value)");
+
+            var table = Assert.Single(meta.GetTables(), e => e.TableName == tableName);
+            var unique = Assert.Single(table.Indexes, e => e.Name == uniqueName);
+            Assert.True(unique.Unique);
+            Assert.Same(unique, table.GetIndex(true, "code"));
+            Assert.False(unique.PrimaryKey);
+            Assert.True(Assert.Single(table.Indexes, e => e.PrimaryKey).Unique);
+
+            var ordinary = Assert.Single(table.Indexes, e => e.Name == ordinaryName);
+            Assert.False(ordinary.Unique);
+            session.Execute(meta.GetCommandSql(DDLCommand.DropIndex(ordinary))!);
+            table = Assert.Single(meta.GetTables(), e => e.TableName == tableName);
+            Assert.DoesNotContain(table.Indexes, e => e.Name == ordinaryName);
+        }
+        finally
+        {
+            session.Execute($"Drop Table public.{tableName}");
+        }
+    }
+
     /// <summary>验证 CreateDatabaseSQL 生成正确的建库SQL（PostgreSQL不支持IF NOT EXISTS，幂等性由存在性检查保障）</summary>
     [Fact(DisplayName = "CreateDatabaseSQL应生成正确的PostgreSQL建库SQL")]
     public void CreateDatabaseSQL_ShouldBeValid()

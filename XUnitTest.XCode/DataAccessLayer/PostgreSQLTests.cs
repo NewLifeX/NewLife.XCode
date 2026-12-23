@@ -329,6 +329,234 @@ public class PostgreSQLTests
         }
     }
 
+    [PostgreSQLFact(DisplayName = "批量建表并按 pg_catalog 回读注释、字段精度与复合索引顺序")]
+    public void SetTablesBatchCreateAndCatalogRoundTrip()
+    {
+        var tableName = $"pg_batch_{Guid.NewGuid():N}";
+        DAL.AddConnStr(tableName, _ConnStr, null, "PostgreSQL");
+        var dal = DAL.Create(tableName);
+        var meta = dal.Db.CreateMetaData();
+
+        var table = DAL.CreateTable();
+        table.Name = tableName;
+        table.TableName = tableName;
+        table.Description = "Batch create table test";
+
+        var id = table.CreateColumn();
+        id.Name = "Id";
+        id.ColumnName = "id";
+        id.DataType = typeof(Int32);
+        id.Identity = true;
+        id.PrimaryKey = true;
+        id.Nullable = false;
+        id.Description = "Primary id";
+        table.Columns.Add(id);
+
+        var code = table.CreateColumn();
+        code.Name = "Code";
+        code.ColumnName = "code";
+        code.DataType = typeof(String);
+        code.Length = 64;
+        code.Nullable = false;
+        code.Description = "Unique code";
+        table.Columns.Add(code);
+
+        var category = table.CreateColumn();
+        category.Name = "Category";
+        category.ColumnName = "category";
+        category.DataType = typeof(String);
+        category.Length = 32;
+        category.Nullable = true;
+        category.Description = "Category label";
+        table.Columns.Add(category);
+
+        var uniqueIdx = table.CreateIndex();
+        uniqueIdx.Name = $"iu_{tableName}_code";
+        uniqueIdx.Columns = ["code"];
+        uniqueIdx.Unique = true;
+        table.Indexes.Add(uniqueIdx);
+
+        // 复合索引列顺序刻意与表字段顺序相反，验证 unnest WITH ORDINALITY 保留索引列顺序
+        var compositeIdx = table.CreateIndex();
+        compositeIdx.Name = $"ix_{tableName}_cat_code";
+        compositeIdx.Columns = ["category", "code"];
+        compositeIdx.Unique = false;
+        table.Indexes.Add(compositeIdx);
+
+        try
+        {
+            dal.SetTables(table);
+
+            var actual = Assert.Single(meta.GetTables(), e => e.TableName == tableName);
+            Assert.Equal("Batch create table test", actual.Description);
+
+            var idCol = actual.GetColumn("id");
+            Assert.NotNull(idCol);
+            Assert.True(idCol.PrimaryKey);
+            Assert.True(idCol.Identity);
+            Assert.Equal("Primary id", idCol.Description);
+
+            var codeCol = actual.GetColumn("code");
+            Assert.NotNull(codeCol);
+            Assert.Equal(typeof(String), codeCol.DataType);
+            Assert.Equal(64, codeCol.Length);
+            Assert.False(codeCol.Nullable);
+            Assert.Equal("Unique code", codeCol.Description);
+
+            var catCol = actual.GetColumn("category");
+            Assert.NotNull(catCol);
+            Assert.Equal(32, catCol.Length);
+            Assert.True(catCol.Nullable);
+            Assert.Equal("Category label", catCol.Description);
+
+            var actualUnique = Assert.Single(actual.Indexes, e => e.Name == uniqueIdx.Name);
+            Assert.True(actualUnique.Unique);
+            Assert.Equal(["code"], actualUnique.Columns);
+
+            var actualComposite = Assert.Single(actual.Indexes, e => e.Name == compositeIdx.Name);
+            Assert.False(actualComposite.Unique);
+            Assert.Equal(["category", "code"], actualComposite.Columns);
+
+            // 二次反向工程不应触发重复建索引错误
+            dal.SetTables(table);
+        }
+        finally
+        {
+            dal.Db.CreateSession().Execute($"Drop Table If Exists public.{tableName}");
+        }
+    }
+
+    [Fact(DisplayName = "BuildDatabaseExistQuery应直接查pg_database并转义单引号")]
+    public void DatabaseExistQuery_ShouldQueryPgDatabase()
+    {
+        var sql = PostgreSQLMetaData.BuildDatabaseExistQuery("ZId'Test");
+
+        Assert.Equal("Select Count(*) From pg_catalog.pg_database Where datname='ZId''Test'", sql);
+    }
+
+    [Fact(DisplayName = "pg_catalog查询应过滤系统Schema并下推表名与OID条件")]
+    public void CatalogQueries_ShouldFilterSystemSchemasAndPushDownTableNames()
+    {
+        var allTablesSql = PostgreSQLMetaData.BuildTablesQuery(null, includeComment: true);
+        Assert.Contains("pg_catalog.pg_class", allTablesSql);
+        Assert.Contains("pg_catalog.pg_description", allTablesSql);
+        Assert.Contains("'pg_catalog', 'pg_toast', 'information_schema'", allTablesSql);
+        Assert.DoesNotContain("lower(c.relname) in", allTablesSql);
+
+        var filteredTablesSql = PostgreSQLMetaData.BuildTablesQuery(["public.Users", "\"Order's\"", "users", " "], includeComment: true);
+        Assert.Contains("lower(c.relname) in ('users','order''s')", filteredTablesSql);
+
+        var columnsSql = PostgreSQLMetaData.BuildColumnsQuery([1001, 1002]);
+        Assert.Contains("pg_catalog.pg_attribute", columnsSql);
+        Assert.Contains("where a.attrelid in (1001,1002)", columnsSql);
+        Assert.DoesNotContain("information_schema", columnsSql);
+
+        var indexesSql = PostgreSQLMetaData.BuildIndexesQuery([1001, 1002]);
+        Assert.Contains("pg_catalog.pg_index", indexesSql);
+        Assert.Contains("unnest(i.indkey) with ordinality", indexesSql);
+        Assert.Contains("where i.indrelid in (1001,1002)", indexesSql);
+    }
+
+    [Fact(DisplayName = "CreateColumnFromCatalog应还原长度、精度、数组、自增与注释")]
+    public void CreateColumnFromCatalog_ShouldDecodeTypesLengthPrecisionArrayAndIdentity()
+    {
+        var db = DbFactory.Create(DatabaseType.PostgreSQL)!;
+        using var meta = (PostgreSQLMetaData)db.CreateMetaData();
+        var table = DAL.CreateTable();
+        table.TableName = "sample";
+
+        var idCol = meta.CreateColumnFromCatalog(table, "id", "integer", "int4", -1, true, "nextval('sample_id_seq'::regclass)", "PK");
+        Assert.Equal(typeof(Int32), idCol.DataType);
+        Assert.True(idCol.Identity);
+        Assert.False(idCol.Nullable);
+        Assert.Equal("PK", idCol.Description);
+
+        var varcharCol = meta.CreateColumnFromCatalog(table, "name", "character varying", "varchar", 154, true, null, "Name");
+        Assert.Equal(typeof(String), varcharCol.DataType);
+        Assert.Equal(150, varcharCol.Length);
+        Assert.False(varcharCol.Nullable);
+
+        var numericTypmod = (10 << 16) + 2 + 4;
+        var decimalCol = meta.CreateColumnFromCatalog(table, "amount", "numeric", "numeric", numericTypmod, false, null, null);
+        Assert.Equal(typeof(Decimal), decimalCol.DataType);
+        Assert.Equal(10, decimalCol.Precision);
+        Assert.Equal(2, decimalCol.Scale);
+        Assert.True(decimalCol.Nullable);
+
+        var arrayCol = meta.CreateColumnFromCatalog(table, "tags", "character varying[]", "_varchar", 54, false, null, null);
+        Assert.Equal(typeof(String[]), arrayCol.DataType);
+        Assert.Equal("varchar(50)[]", arrayCol.RawType);
+        Assert.Equal(50, arrayCol.Length);
+
+        var jsonCol = meta.CreateColumnFromCatalog(table, "payload", "jsonb", "jsonb", -1, false, null, "JSON");
+        Assert.Equal(typeof(String), jsonCol.DataType);
+        Assert.Equal("jsonb", jsonCol.RawType);
+        Assert.Equal("JSON", jsonCol.Description);
+    }
+
+    [Fact(DisplayName = "BuildCreateTableStatements应合并建表、注释与去重索引且不破坏只读SQL输出")]
+    public void BuildCreateTableStatements_ShouldBatchTableCommentsAndIndexes()
+    {
+        var db = DbFactory.Create(DatabaseType.PostgreSQL)!;
+        using var meta = (PostgreSQLMetaData)db.CreateMetaData();
+        var table = DAL.CreateTable();
+        table.Name = "BatchDemo";
+        table.TableName = "batch_demo";
+        table.Description = "Demo table";
+
+        var id = table.CreateColumn();
+        id.Name = "Id";
+        id.ColumnName = "id";
+        id.DataType = typeof(Int64);
+        id.Identity = true;
+        id.PrimaryKey = true;
+        id.Nullable = false;
+        id.Description = "Row id";
+        table.Columns.Add(id);
+
+        var code = table.CreateColumn();
+        code.Name = "Code";
+        code.ColumnName = "code";
+        code.DataType = typeof(String);
+        code.Length = 64;
+        code.Nullable = false;
+        code.Description = "Unique code";
+        table.Columns.Add(code);
+
+        var pkIdx = table.CreateIndex();
+        pkIdx.Name = "pk_batch_demo";
+        pkIdx.Columns = ["id"];
+        pkIdx.PrimaryKey = true;
+        table.Indexes.Add(pkIdx);
+
+        var uniqueIdx = table.CreateIndex();
+        uniqueIdx.Name = "iu_batch_demo_code";
+        uniqueIdx.Columns = ["code"];
+        uniqueIdx.Unique = true;
+        table.Indexes.Add(uniqueIdx);
+
+        var dupIdx = table.CreateIndex();
+        dupIdx.Name = "ix_batch_demo_code_dup";
+        dupIdx.Columns = ["code"];
+        dupIdx.Unique = false;
+        table.Indexes.Add(dupIdx);
+
+        var statements = meta.BuildCreateTableStatements(table);
+        Assert.Equal(5, statements.Count);
+        Assert.StartsWith("Create Table batch_demo(", statements[0]);
+        Assert.Equal("Comment On Table batch_demo is 'Demo table'", statements[1]);
+        Assert.Equal("Comment On Column batch_demo.id is 'Row id'", statements[2]);
+        Assert.Equal("Comment On Column batch_demo.code is 'Unique code'", statements[3]);
+        Assert.Equal("Create Unique Index iu_batch_demo_code On batch_demo (code)", statements[4]);
+
+        var sb = new System.Text.StringBuilder();
+        meta.CreateTable(sb, table, onlySql: true);
+        var onlySqlText = sb.ToString();
+        Assert.Contains("Create Table batch_demo(", onlySqlText);
+        Assert.Contains("Comment On Table batch_demo is 'Demo table'", onlySqlText);
+        Assert.Contains("Create Unique Index iu_batch_demo_code On batch_demo (code)", onlySqlText);
+    }
+
     /// <summary>验证 CreateDatabaseSQL 生成正确的建库SQL（PostgreSQL不支持IF NOT EXISTS，幂等性由存在性检查保障）</summary>
     [Fact(DisplayName = "CreateDatabaseSQL应生成正确的PostgreSQL建库SQL")]
     public void CreateDatabaseSQL_ShouldBeValid()

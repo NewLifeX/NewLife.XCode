@@ -753,6 +753,44 @@ internal class PostgreSQLMetaData : RemoteDbMetaData
     //    return base.SetSchema(schema, values);
     //}
 
+    /// <summary>判断数据库是否存在。直接查询 pg_database，目标库不可达时切换到系统库重试</summary>
+    /// <param name="databaseName">数据库名。为空时使用当前数据库</param>
+    /// <returns></returns>
+    public override Boolean DatabaseExist(String? databaseName)
+    {
+        databaseName ??= Database.DatabaseName;
+        if (databaseName.IsNullOrEmpty()) return false;
+
+        var sql = BuildDatabaseExistQuery(databaseName);
+        var session = Database.CreateSession();
+        using var _ = session.SetShowSql(false);
+
+        try
+        {
+            return session.ExecuteScalar<Int64>(sql) > 0;
+        }
+        catch
+        {
+            if (session is RemoteDbSession rds)
+            {
+                var r = rds.ProcessWithSystem((_, conn) =>
+                {
+                    using var cmd = Database.Factory.CreateCommand()!;
+                    cmd.Connection = conn;
+                    cmd.CommandText = sql;
+                    var val = cmd.ExecuteScalar();
+                    return val != null && val != DBNull.Value && Convert.ToInt64(val) > 0;
+                });
+                return r is Boolean exists && exists;
+            }
+
+            throw;
+        }
+    }
+
+    internal static String BuildDatabaseExistQuery(String databaseName)
+        => $"Select Count(*) From pg_catalog.pg_database Where datname='{EscapeSqlLiteral(databaseName)}'";
+
     /// <summary>建立数据库</summary>
     /// <remarks>PostgreSQL 不支持 CREATE DATABASE IF NOT EXISTS，先判断存在性，已存在时视为成功</remarks>
     /// <param name="databaseName">数据库名</param>
@@ -816,6 +854,91 @@ internal class PostgreSQLMetaData : RemoteDbMetaData
         return sb.ToString();
     }
 
+    /// <summary>创建数据表，包括注释与索引。PostgreSQL 下将单表的建表、注释与索引合并为一次批量执行以减少往返</summary>
+    /// <param name="sb"></param>
+    /// <param name="table"></param>
+    /// <param name="onlySql"></param>
+    public override void CreateTable(StringBuilder sb, IDataTable table, Boolean onlySql)
+    {
+        if (onlySql)
+        {
+            base.CreateTable(sb, table, true);
+            return;
+        }
+
+        var statements = BuildCreateTableStatements(table);
+        if (statements.Count <= 1)
+        {
+            base.CreateTable(sb, table, false);
+            return;
+        }
+
+        var sql = String.Join(";\n", statements);
+        try
+        {
+            var db = Database as DbBase;
+            using var span = db?.Tracer?.NewSpan($"db:{db.ConnName}:CreateTable", sql);
+            if (span != null) span.Tag += Environment.NewLine + sql;
+
+            Database.CreateSession().Execute(sql);
+        }
+        catch
+        {
+            // 批量执行失败（如兼容库不支持多语句或个别注释/索引异常）时，回退逐条执行以保留建表并输出具体失败日志
+            base.CreateTable(sb, table, false);
+        }
+    }
+
+    /// <summary>构建单张表完整创建所需的 DDL 语句列表（建表、表注释、列注释、非主键索引）</summary>
+    /// <param name="table">表模型</param>
+    /// <returns>按执行顺序排列的 DDL 语句列表</returns>
+    internal List<String> BuildCreateTableStatements(IDataTable table)
+    {
+        var list = new List<String>();
+
+        var createSql = CreateTableSQL(table);
+        if (createSql.IsNullOrEmpty()) return list;
+        list.Add(createSql);
+
+        if (!String.IsNullOrEmpty(table.Description))
+        {
+            var descSql = AddTableDescriptionSQL(table);
+            if (!descSql.IsNullOrEmpty()) list.Add(descSql);
+        }
+
+        foreach (var item in table.Columns)
+        {
+            if (!String.IsNullOrEmpty(item.Description))
+            {
+                var colDescSql = AddColumnDescriptionSQL(item);
+                if (!colDescSql.IsNullOrEmpty()) list.Add(colDescSql);
+            }
+        }
+
+        if (table.Indexes != null)
+        {
+            var ids = new List<String>();
+            foreach (var item in table.Indexes)
+            {
+                if (item.PrimaryKey) continue;
+                if (table.GetColumns(item.Columns).All(e => e.PrimaryKey)) continue;
+
+                var key = item.Columns.Join(",").ToLower();
+                if (ids.Contains(key))
+                {
+                    WriteLog("[{0}] duplicate index {1}({2})", table.TableName, item.Name, item.Columns.Join(","));
+                    continue;
+                }
+
+                ids.Add(key);
+                var idxSql = CreateIndexSQL(item);
+                if (!idxSql.IsNullOrEmpty()) list.Add(idxSql);
+            }
+        }
+
+        return list;
+    }
+
     public override String AddTableDescriptionSQL(IDataTable table) => $"Comment On Table {FormatName(table)} is '{FormatComment(table.Description)}'";
 
     public override String DropTableDescriptionSQL(IDataTable table) => $"Comment On Table {FormatName(table)} is ''";
@@ -839,105 +962,312 @@ internal class PostgreSQLMetaData : RemoteDbMetaData
     #endregion 架构定义
 
     #region 表构架
-    protected override List<IDataTable> OnGetTables(String[]? names)
+    private const Int32 CatalogOidBatchSize = 500;
+
+    private static String EscapeSqlLiteral(String value) => value.Replace("'", "''");
+
+    private static String? GetNullableString(Object? value) => value == null || value == DBNull.Value ? null : Convert.ToString(value);
+
+    internal static String BuildTablesQuery(String[]? names, Boolean includeComment)
     {
-        var tables = base.OnGetTables(names);
+        var sb = Pool.StringBuilder.Get();
+        if (includeComment)
+        {
+            sb.Append(
+                "select c.oid, ns.nspname as table_schema, c.relname as table_name, d.description as table_comment " +
+                "from pg_catalog.pg_class c " +
+                "join pg_catalog.pg_namespace ns on ns.oid = c.relnamespace " +
+                "left join pg_catalog.pg_description d on d.objoid = c.oid and d.objsubid = 0 ");
+        }
+        else
+        {
+            sb.Append(
+                "select c.relname as table_name " +
+                "from pg_catalog.pg_class c " +
+                "join pg_catalog.pg_namespace ns on ns.oid = c.relnamespace ");
+        }
+
+        sb.Append(
+            "where c.relkind in ('r', 'p', 'f') " +
+            "and ns.nspname not in ('pg_catalog', 'pg_toast', 'information_schema') " +
+            "and ns.nspname not like 'pg_temp_%' " +
+            "and ns.nspname not like 'pg_toast_temp_%'");
+
+        if (names != null && names.Length > 0)
+        {
+            var filtered = new List<String>(names.Length);
+            var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+            foreach (var raw in names)
+            {
+                if (raw.IsNullOrWhiteSpace()) continue;
+                var name = raw.Trim();
+                var dot = name.LastIndexOf('.');
+                if (dot >= 0 && dot < name.Length - 1) name = name.Substring(dot + 1);
+                name = name.Trim('"');
+                if (name.IsNullOrEmpty()) continue;
+
+                var lower = name.ToLowerInvariant();
+                if (seen.Add(lower)) filtered.Add($"'{EscapeSqlLiteral(lower)}'");
+            }
+
+            if (filtered.Count > 0)
+            {
+                sb.Append(" and lower(c.relname) in (");
+                sb.Append(String.Join(",", filtered));
+                sb.Append(')');
+            }
+        }
+
+        sb.Append(" order by ns.nspname, c.relname");
+        return sb.Return(true);
+    }
+
+    internal static String BuildColumnsQuery(IList<Int64> oids)
+    {
+        var oidList = String.Join(",", oids);
+        return
+            "select a.attrelid, a.attname as column_name, a.attnotnull, a.atttypmod, " +
+            "t.typname as udt_name, pg_catalog.format_type(a.atttypid, null) as data_type, " +
+            "pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) as column_default, d.description as column_comment " +
+            "from pg_catalog.pg_attribute a " +
+            "join pg_catalog.pg_type t on t.oid = a.atttypid " +
+            "left join pg_catalog.pg_attrdef ad on ad.adrelid = a.attrelid and ad.adnum = a.attnum " +
+            "left join pg_catalog.pg_description d on d.objoid = a.attrelid and d.objsubid = a.attnum " +
+            $"where a.attrelid in ({oidList}) and a.attnum > 0 and not a.attisdropped " +
+            "order by a.attrelid, a.attnum";
+    }
+
+    internal static String BuildIndexesQuery(IList<Int64> oids)
+    {
+        var oidList = String.Join(",", oids);
+        return
+            "select i.indrelid, idx.relname as index_name, i.indisunique, i.indisprimary, a.attname as column_name " +
+            "from pg_catalog.pg_index i " +
+            "join pg_catalog.pg_class idx on idx.oid = i.indexrelid " +
+            "join unnest(i.indkey) with ordinality as k(attnum, ord) on true " +
+            "join pg_catalog.pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum " +
+            $"where i.indrelid in ({oidList}) and idx.relkind in ('i', 'I') " +
+            "order by i.indrelid, idx.relname, k.ord";
+    }
+
+    internal IDataColumn CreateColumnFromCatalog(
+        IDataTable table,
+        String columnName,
+        String? dataType,
+        String? udtName,
+        Int32 typmod,
+        Boolean notNull,
+        String? defaultValue,
+        String? comment)
+    {
+        var field = table.CreateColumn();
+        field.ColumnName = columnName;
+        field.Nullable = !notNull;
+        field.DefaultValue = defaultValue;
+        field.Description = comment;
+        field.RawType = dataType;
+
+        var isArray = !udtName.IsNullOrEmpty() && udtName[0] == '_';
+        var elementUdt = isArray ? udtName!.Substring(1) : udtName;
+
+        if (typmod > 4 && !elementUdt.IsNullOrEmpty())
+        {
+            if (elementUdt.EqualIgnoreCase("varchar", "bpchar", "char"))
+            {
+                field.Length = typmod - 4;
+            }
+            else if (elementUdt.EqualIgnoreCase("numeric", "decimal"))
+            {
+                var mod = typmod - 4;
+                field.Precision = (mod >> 16) & 0xFFFF;
+                field.Scale = mod & 0xFFFF;
+                if (field.Length == 0) field.Length = field.Precision;
+            }
+        }
+
+        if (isArray)
+            field.RawType = FormatArrayType(elementUdt!, field);
+        else if (field.RawType.EqualIgnoreCase("ARRAY") && !elementUdt.IsNullOrEmpty())
+            field.RawType = FormatArrayType(elementUdt, field);
+
+        if (!defaultValue.IsNullOrEmpty() && defaultValue.StartsWithIgnoreCase("nextval("))
+            field.Identity = true;
+
+        if (field.DataType == null) field.DataType = GetDataType(field)!;
+
+        if (field.DataType == null)
+            WriteLog("Unable to recognize type {2} of {0}.{1}!", table.TableName, field.ColumnName, field.RawType);
+
+        field.Fix();
+        return field;
+    }
+
+    /// <summary>快速取得所有表名</summary>
+    /// <returns></returns>
+    public override IList<String> GetTableNames()
+    {
+        var list = new List<String>();
         var session = Database.CreateSession();
         using var _ = session.SetShowSql(false);
-        const String sql = @"with tables as (
-  select c
-    .oid,
-    ns.nspname as schema_name,
-    c.relname as table_name,
-    d.description as table_description,
-    pg_get_userbyid ( c.relowner ) as table_owner 
-  from
-    pg_catalog.pg_class
-    as c join pg_catalog.pg_namespace as ns on c.relnamespace = ns.
-    oid left join pg_catalog.pg_description d on c.oid = d.objoid 
-    and d.objsubid = 0 
-  where
-    ns.nspname not in ( 'pg_catalog' ) 
-)  select 
-c.table_name as table_name,
-t.table_description,
-c.column_name as column_name,
-c.ordinal_position,
-d.description as column_description
-from
-  tables
-  t join information_schema.columns c on c.table_schema = t.schema_name 
-  and c.table_name = t.
-  table_name left join pg_catalog.pg_description d on d.objoid = t.oid 
-  and d.objsubid = c.ordinal_position 
-  and d.objsubid > 0 
-where
-  c.table_schema = 'public' 
-order by
-  t.schema_name,
-  t.table_name,
-  c.ordinal_position";
-        var ds = session.Query(sql);
-        if (ds.Tables.Count != 0)
+
+        var dt = session.Query(BuildTablesQuery(null, includeComment: false), null);
+        if (dt.Rows == null || dt.Rows.Count == 0) return list;
+
+        var col = dt.GetColumn("table_name");
+        if (col < 0) return list;
+
+        foreach (var row in dt.Rows)
         {
-            var dt = ds.Tables[0]!;
-            foreach (var table in tables)
-            {
-                var rows = dt.SelectRows($"table_name = '{table.TableName}'");
-                if (rows is { Length: > 0 })
-                {
-                    if (String.IsNullOrWhiteSpace(table.Description))
-                    {
-                        foreach (var row in rows)
-                        {
-                            table.Description = Convert.ToString(row["table_description"]);
-                            break;
-                        }
-                    }
-                    foreach (var row in rows)
-                    {
-                        var columnName = Convert.ToString(row["column_name"]);
-                        if (String.IsNullOrWhiteSpace(columnName)) continue;
-                        var col = table.GetColumn(columnName);
-                        if (col == null) continue;
-                        if (String.IsNullOrWhiteSpace(col.Description)) col.Description = Convert.ToString(row["column_description"]);
-                    }
-                }
-            }
+            var tn = GetNullableString(row[col]);
+            if (!tn.IsNullOrEmpty()) list.Add(tn);
         }
 
-        // Npgsql 的 Indexes 架构集合不包含索引的唯一性和主键标记。
-        if (tables.Any(table => table.Indexes.Count > 0))
-        {
-            const String indexSql = @"select ns.nspname, tbl.relname, idx.relname, i.indisunique, i.indisprimary
-from pg_catalog.pg_index i
-join pg_catalog.pg_class tbl on tbl.oid = i.indrelid
-join pg_catalog.pg_class idx on idx.oid = i.indexrelid
-join pg_catalog.pg_namespace ns on ns.oid = tbl.relnamespace
-where ns.nspname not in ('pg_catalog', 'pg_toast', 'information_schema')";
-            ds = session.Query(indexSql);
-            if (ds.Tables.Count != 0)
-            {
-                var flags = new Dictionary<(String Schema, String Table, String Index), (Boolean Unique, Boolean Primary)>();
-                foreach (DataRow row in ds.Tables[0]!.Rows)
-                {
-                    flags[(row[0] + "", row[1] + "", row[2] + "")] = ((Boolean)row[3], (Boolean)row[4]);
-                }
+        return list;
+    }
 
-                foreach (var table in tables)
-                {
-                    foreach (var index in table.Indexes)
-                    {
-                        if (flags.TryGetValue((table.Owner ?? "", table.TableName, index.Name ?? ""), out var flag))
-                        {
-                            index.Unique = flag.Unique;
-                            index.PrimaryKey = flag.Primary;
-                        }
-                    }
-                }
-            }
+    protected override List<IDataTable> OnGetTables(String[]? names)
+    {
+        var session = Database.CreateSession();
+        using var _ = session.SetShowSql(false);
+
+        // 直接查询 pg_catalog 并按目标表名下推过滤，避免 Npgsql.GetSchema("Columns") 无条件扫描系统目录与 information_schema
+        var tableDt = session.Query(BuildTablesQuery(names, includeComment: true), null);
+        if (tableDt.Rows == null || tableDt.Rows.Count == 0) return [];
+
+        var oidCol = tableDt.GetColumn("oid");
+        var schemaCol = tableDt.GetColumn("table_schema");
+        var nameCol = tableDt.GetColumn("table_name");
+        var commentCol = tableDt.GetColumn("table_comment");
+
+        var tables = new List<IDataTable>(tableDt.Rows.Count);
+        var byOid = new Dictionary<Int64, IDataTable>(tableDt.Rows.Count);
+        var oids = new List<Int64>(tableDt.Rows.Count);
+
+        foreach (var row in tableDt.Rows)
+        {
+            var tableName = GetNullableString(row[nameCol]);
+            if (tableName.IsNullOrEmpty()) continue;
+
+            var oid = Convert.ToInt64(row[oidCol]);
+            var table = DAL.CreateTable();
+            table.TableName = tableName;
+            table.Owner = GetNullableString(row[schemaCol]);
+            table.Description = GetNullableString(row[commentCol]);
+            table.DbType = Database.Type;
+
+            tables.Add(table);
+            byOid[oid] = table;
+            oids.Add(oid);
         }
+
+        if (oids.Count == 0) return tables;
+
+        for (var offset = 0; offset < oids.Count; offset += CatalogOidBatchSize)
+        {
+            var count = Math.Min(CatalogOidBatchSize, oids.Count - offset);
+            var batch = oids.GetRange(offset, count);
+
+            LoadColumns(session, batch, byOid);
+            LoadIndexes(session, batch, byOid);
+        }
+
+        foreach (var table in tables)
+        {
+            table.Fix();
+        }
+
         return tables;
+    }
+
+    private void LoadColumns(IDbSession session, List<Int64> oids, Dictionary<Int64, IDataTable> byOid)
+    {
+        var dt = session.Query(BuildColumnsQuery(oids), null);
+        if (dt.Rows == null || dt.Rows.Count == 0) return;
+
+        var oidCol = dt.GetColumn("attrelid");
+        var nameCol = dt.GetColumn("column_name");
+        var notNullCol = dt.GetColumn("attnotnull");
+        var typmodCol = dt.GetColumn("atttypmod");
+        var udtCol = dt.GetColumn("udt_name");
+        var dataTypeCol = dt.GetColumn("data_type");
+        var defaultCol = dt.GetColumn("column_default");
+        var commentCol = dt.GetColumn("column_comment");
+
+        foreach (var row in dt.Rows)
+        {
+            var oid = Convert.ToInt64(row[oidCol]);
+            if (!byOid.TryGetValue(oid, out var table)) continue;
+
+            var columnName = GetNullableString(row[nameCol]);
+            if (columnName.IsNullOrEmpty()) continue;
+
+            var field = CreateColumnFromCatalog(
+                table,
+                columnName,
+                GetNullableString(row[dataTypeCol]),
+                GetNullableString(row[udtCol]),
+                row[typmodCol].ToInt(),
+                row[notNullCol].ToBoolean(),
+                GetNullableString(row[defaultCol]),
+                GetNullableString(row[commentCol]));
+
+            table.Columns.Add(field);
+        }
+    }
+
+    private static void LoadIndexes(IDbSession session, List<Int64> oids, Dictionary<Int64, IDataTable> byOid)
+    {
+        var dt = session.Query(BuildIndexesQuery(oids), null);
+        if (dt.Rows == null || dt.Rows.Count == 0) return;
+
+        var oidCol = dt.GetColumn("indrelid");
+        var nameCol = dt.GetColumn("index_name");
+        var uniqueCol = dt.GetColumn("indisunique");
+        var primaryCol = dt.GetColumn("indisprimary");
+        var colNameCol = dt.GetColumn("column_name");
+
+        var indexMap = new Dictionary<(Int64 Oid, String IndexName), (IDataIndex Index, List<String> Columns)>();
+
+        foreach (var row in dt.Rows)
+        {
+            var oid = Convert.ToInt64(row[oidCol]);
+            if (!byOid.TryGetValue(oid, out var table)) continue;
+
+            var indexName = GetNullableString(row[nameCol]);
+            var columnName = GetNullableString(row[colNameCol]);
+            if (indexName.IsNullOrEmpty() || columnName.IsNullOrEmpty()) continue;
+
+            var key = (oid, indexName);
+            if (!indexMap.TryGetValue(key, out var entry))
+            {
+                var di = table.CreateIndex();
+                di.Name = indexName;
+                di.Unique = row[uniqueCol].ToBoolean();
+                di.PrimaryKey = row[primaryCol].ToBoolean();
+
+                var cols = new List<String>();
+                entry = (di, cols);
+                indexMap[key] = entry;
+                table.Indexes.Add(di);
+            }
+
+            if (!entry.Columns.Contains(columnName)) entry.Columns.Add(columnName);
+        }
+
+        foreach (var item in indexMap)
+        {
+            var di = item.Value.Index;
+            di.Columns = item.Value.Columns.ToArray();
+
+            if (di.PrimaryKey && byOid.TryGetValue(item.Key.Oid, out var table))
+            {
+                foreach (var colName in di.Columns)
+                {
+                    var col = table.GetColumn(colName);
+                    if (col != null) col.PrimaryKey = true;
+                }
+            }
+        }
     }
     #endregion
 }

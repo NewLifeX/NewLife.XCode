@@ -278,6 +278,23 @@ internal class SQLite : FileDbBase
         // 格式未引用操作数时（如“{0} Is Null”）不会产生转义，不加 ESCAPE
         return format.Contains("{1}") ? line + " Escape '\\'" : line;
     }
+
+    /// <summary>生成批量删除SQL。部分数据库支持分批删除</summary>
+    /// <param name="tableName"></param>
+    /// <param name="where"></param>
+    /// <param name="batchSize"></param>
+    /// <returns>不支持分批删除时返回null</returns>
+    public override String? BuildDeleteSql(String tableName, String where, Int32 batchSize)
+    {
+        if (batchSize <= 0) return base.BuildDeleteSql(tableName, where, 0);
+
+        var xTable = FormatName(tableName);
+        var sql = $"Delete From {xTable} Where rowid In (Select rowid From {xTable}";
+        if (!where.IsNullOrWhiteSpace()) sql += " Where " + where;
+        sql += $" Limit {batchSize})";
+
+        return sql;
+    }
     #endregion
 }
 

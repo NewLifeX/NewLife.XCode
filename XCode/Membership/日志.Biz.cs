@@ -369,6 +369,38 @@ public partial class Log : Entity<Log>, IUserScope, IDataScopeFieldProvider
             return rs;
         }
     }
+
+    /// <summary>删除指定日期之前的系统日志（CreateUserId&lt;=0）</summary>
+    /// <param name="date">截止日期</param>
+    /// <param name="maximumRows">最大删除行数。清理历史数据时，避免一次性删除过多导致数据库IO跟不上，0表示所有</param>
+    /// <returns>影响行数</returns>
+    public static Int32 DeleteSystemBefore(DateTime date, Int32 maximumRows = 0)
+    {
+        var snow = Meta.Factory.Snow;
+        Expression exp = snow != null ? _.Id < snow.GetId(date) : _.CreateTime < date;
+        exp &= _.CreateUserId <= 0;
+
+        // 系统维护清理，显式绕过数据权限过滤器
+        using var scope = EntityFilterScope.SuppressAll();
+
+        return Delete(exp, maximumRows);
+    }
+
+    /// <summary>删除指定日期之前的用户日志（CreateUserId&gt;0）</summary>
+    /// <param name="date">截止日期</param>
+    /// <param name="maximumRows">最大删除行数。清理历史数据时，避免一次性删除过多导致数据库IO跟不上，0表示所有</param>
+    /// <returns>影响行数</returns>
+    public static Int32 DeleteUserBefore(DateTime date, Int32 maximumRows = 0)
+    {
+        var snow = Meta.Factory.Snow;
+        Expression exp = snow != null ? _.Id < snow.GetId(date) : _.CreateTime < date;
+        exp &= _.CreateUserId > 0;
+
+        // 系统维护清理，显式绕过数据权限过滤器
+        using var scope = EntityFilterScope.SuppressAll();
+
+        return Delete(exp, maximumRows);
+    }
     #endregion
 
     #region 业务

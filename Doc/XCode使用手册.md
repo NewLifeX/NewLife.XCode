@@ -475,7 +475,7 @@ var list = User.Search(startTime, endTime, key, page);
 
 ```csharp
 // 在多个字段中搜索关键字
-var where = User.SearchWhereByKey(key);  // 自动在主字段和String字段中搜索
+var where = User.SearchWhereByKey(key);  // 自动在所有可搜索的 String 字段中搜索
 
 // 指定搜索字段
 var fields = new[] { User._.Name, User._.Mobile, User._.Mail };
@@ -484,6 +484,8 @@ var where = User.SearchWhereByKey(key, fields);
 // 多关键字搜索（空格分隔）
 var where = User.SearchWhereByKeys("张三 北京");
 ```
+
+关键字默认只匹配普通字符串字段。标记为 `ItemType = "password"` 的字段，以及名称属于口令、密钥、令牌的字段，都不会参与模糊匹配；即使通过 `fields` 显式传入也会被跳过。
 
 ---
 

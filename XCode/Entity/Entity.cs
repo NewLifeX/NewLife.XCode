@@ -1771,8 +1771,9 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     }
 
     /// <summary>根据空格分割的关键字集合构建查询条件</summary>
+    /// <remarks>关键字只匹配普通字符串字段，自动跳过口令、密钥、令牌等敏感字段。</remarks>
     /// <param name="keys">空格分割的关键字集合</param>
-    /// <param name="fields">要查询的字段，默认为空表示查询所有字符串字段</param>
+    /// <param name="fields">要查询的字段，默认为空表示查询所有可搜索的字符串字段</param>
     /// <param name="func">处理每一个查询关键字的回调函数</param>
     /// <returns></returns>
     public static WhereExpression SearchWhereByKeys(String keys, FieldItem[]? fields = null, Func<String, FieldItem[]?, WhereExpression>? func = null)
@@ -1792,8 +1793,9 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     }
 
     /// <summary>构建关键字查询条件</summary>
+    /// <remarks>关键字只匹配普通字符串字段，自动跳过口令、密钥、令牌等敏感字段。</remarks>
     /// <param name="key">关键字</param>
-    /// <param name="fields">要查询的字段，默认为空表示查询所有字符串字段</param>
+    /// <param name="fields">要查询的字段，默认为空表示查询所有可搜索的字符串字段</param>
     /// <returns></returns>
     public static WhereExpression SearchWhereByKey(String key, FieldItem[]? fields = null)
     {
@@ -1804,6 +1806,7 @@ public partial class Entity<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
         foreach (var item in fields)
         {
             if (item.Type != typeof(String)) continue;
+            if (XCode.Membership.SensitiveDataMasker.IsSensitiveField(item)) continue;
 
             exp |= item.Contains(key);
         }

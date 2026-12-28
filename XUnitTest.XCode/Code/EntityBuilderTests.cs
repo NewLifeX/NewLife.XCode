@@ -785,6 +785,78 @@ public partial class Order : Entity<Order>, ITenantSource
     }
 
     [Theory]
+    [DisplayName("枚举列使用非整型存储时生成 ToEnum 转换")]
+    [InlineData("XCode.Membership.SexKinds")]
+    [InlineData("Route.Enums.XHRunType")]
+    public void EnumColumnWithNonIntegerDataType(String enumType)
+    {
+        var code = BuildEnumColumnCode(typeof(String), enumType);
+
+        Assert.Contains($"case \"RunType\": _RunType = ValidHelper.ToEnum<{enumType}>(value); break;", code);
+        Assert.DoesNotContain($"ValidHelper.ToObject<{enumType}>", code);
+    }
+
+    [Fact]
+    [DisplayName("整型枚举列保持原有转换代码")]
+    public void EnumColumnWithIntegerDataType()
+    {
+        var code = BuildEnumColumnCode(typeof(Int32), "XCode.Membership.SexKinds");
+
+        Assert.Contains("case \"RunType\": _RunType = (XCode.Membership.SexKinds)value.ToInt(); break;", code);
+    }
+
+    [Fact]
+    [DisplayName("可解析的引用类型列继续生成 ToObject 转换")]
+    public void ObjectColumnWithReferenceDataType()
+    {
+        var code = BuildEnumColumnCode(typeof(String), "XCode.Membership.User");
+
+        Assert.Contains("case \"RunType\": _RunType = ValidHelper.ToObject<XCode.Membership.User>(value); break;", code);
+    }
+
+    private static String BuildEnumColumnCode(Type dataType, String enumType)
+    {
+        var table = DAL.CreateTable();
+        table.Name = "EnumModel";
+        table.TableName = "EnumModel";
+        table.DbType = DatabaseType.SQLite;
+
+        var id = table.CreateColumn();
+        id.Name = "Id";
+        id.ColumnName = "Id";
+        id.DataType = typeof(Int32);
+        id.PrimaryKey = true;
+        id.Identity = true;
+        id.Nullable = false;
+        table.Columns.Add(id);
+
+        var runType = table.CreateColumn();
+        runType.Name = "RunType";
+        runType.ColumnName = "RunType";
+        runType.DataType = dataType;
+        runType.Properties["Type"] = enumType;
+        runType.Nullable = false;
+        table.Columns.Add(runType);
+
+        table.Fix();
+
+        var builder = new EntityBuilder
+        {
+            Table = table,
+            Option = new EntityBuilderOption
+            {
+                ConnName = "MyConn",
+                Namespace = "Company.MyName",
+                Nullable = true,
+            },
+        };
+
+        builder.Execute();
+
+        return builder.ToString();
+    }
+
+    [Theory]
     [DisplayName("高级查询Search方法的key参数跟随可空上下文")]
     [InlineData(true, "String? key")]
     [InlineData(false, "String key")]

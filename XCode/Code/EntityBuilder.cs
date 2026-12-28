@@ -1120,14 +1120,17 @@ public class EntityBuilder : ClassBuilder
                             var elementType = column.DataType.GetElementType();
                             method = elementType != null ? $"To{elementType.Name}Array" : method + type;
                         }
+                        else if (IsEnumColumn(column, type))
+                        {
+                            // 枚举走泛型转换，兼容非整型存储的枚举（如字符串枚举）
+                            typePara = type;
+                            method += "Enum";
+                        }
                         else if (type.Contains("."))
                         {
-                            // 说明使用了自定义类型，比如：枚举
+                            // 说明使用了自定义引用类型
                             typePara = type;
-                            if (column.DataType?.IsInt() == true)
-                                method += "Enum";
-                            else
-                                method += "Object";
+                            method += "Object";
                         }
                         else
                         {
@@ -2394,6 +2397,21 @@ public class EntityBuilder : ClassBuilder
         if (column.DataType == typeof(DateTime) && (column.ItemType.EqualIgnoreCase("date") || column.DataScale.StartsWithIgnoreCase("time"))) return true;
 
         return false;
+    }
+
+    /// <summary>判断字段是否为枚举类型</summary>
+    /// <param name="column">数据列</param>
+    /// <param name="type">字段类型名称</param>
+    /// <returns></returns>
+    private static Boolean IsEnumColumn(IDataColumn column, String type)
+    {
+        if (column.DataType?.IsEnum == true) return true;
+
+        var type2 = type.GetTypeEx();
+        if (type2 != null) return type2.IsEnum;
+
+        // 生成器运行时不一定加载目标程序集，无法解析类型时按 Type 属性的枚举约定处理
+        return !column.Properties["Type"].IsNullOrEmpty();
     }
     #endregion
 }

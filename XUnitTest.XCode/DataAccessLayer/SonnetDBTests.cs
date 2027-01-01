@@ -127,8 +127,9 @@ public class SonnetDBTests
         Assert.Equal(scope.ConnName, dal.ConnName);
         Assert.NotNull(dal.Db.Factory.CreateCommand());
         Assert.NotNull(dal.Db.Factory.CreateParameter());
-        // The provider has no DbDataAdapter; XCode must supply its DataSet query path.
-        Assert.Null(dal.Db.Factory.CreateDataAdapter());
+        // SonnetDB 5.4 起驱动提供 DbDataAdapter，下面的 Select 走该路径验证结果。
+        using var adapter = dal.Db.Factory.CreateDataAdapter();
+        Assert.NotNull(adapter);
 
         using var connection = dal.Db.OpenConnection();
         Assert.Equal(ConnectionState.Open, connection.State);

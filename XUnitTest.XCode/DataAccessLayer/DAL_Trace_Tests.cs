@@ -17,21 +17,19 @@ public class DAL_Trace_Tests
         var tracer = new DefaultTracer { Log = XTrace.Log };
         DAL.GlobalTracer = tracer;
 
-        // 先删掉原来可能有的
-        var r0 = Role.FindByName("Stone");
-        r0?.Delete();
-
+        // 使用独立角色名，避免碰到初始化数据中被保护的系统角色
+        var name = "Trace_" + System.Guid.NewGuid().ToString("N");
         var r = new Role();
-        r.Name = "Stone";
+        r.Name = name;
         r.Insert();
 
-        var r2 = Role.FindByName("Stone");
+        var r2 = Role.FindByName(name);
         XTrace.WriteLine("FindByName: {0}", r2.ToJson());
 
         r.Enable = true;
         r.Update();
 
-        var r3 = Role.Find(Role._.Name == "STONE");
+        var r3 = Role.Find(Role._.Name == name);
         XTrace.WriteLine("Find: {0}", r3.ToJson());
 
         r.Delete();

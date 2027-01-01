@@ -14,15 +14,15 @@
   <ItemGroup>
     <ProjectReference Include="..\XCode\XCode.csproj" />
     <!-- NovaDb 作为嵌入式真库验证对象（阶段 5：实体 CRUD/缓存覆盖） -->
-    <!-- 1.0.2026.1220-beta1654 修复大端机器内存映射索引的字节序；仅冒烟宿主更新，不改变 XCode 包的依赖 -->
-    <PackageReference Include="NewLife.NovaDb" Version="1.0.2026.1220-beta1654" />
+    <!-- 正式发版仅引用正式版；大端内存映射索引修复待上游发布正式版后再启用 -->
+    <PackageReference Include="NewLife.NovaDb" Version="1.0.2026.1024" />
     <!-- NovaDb 传递依赖的 Remoting 需与 Core 同步；直接引用锁定版本，避免传递依赖版本落后 -->
     <PackageReference Include="NewLife.Remoting" Version="4.1.2026.1201" />
     <!-- SQLite 嵌入式真库验证对象：AOT 路线为 Microsoft.Data.Sqlite（SQLitePCLRaw 原生库），System.Data.SQLite 为混合编译不支持 AOT -->
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <!-- MySQL 真库验证对象：NewLife.MySql 为 XCode.MySql 适配包默认驱动（1.5 起官方支持 NativeAOT），MySql.Data 为官方连接器对照 -->
     <PackageReference Include="NewLife.MySql" Version="1.7.2026.1201" />
-    <PackageReference Include="MySql.Data" Version="26.7.0" />
+    <PackageReference Include="MySql.Data" Version="26.10.0" />
     <!-- SqlServer 真库验证对象（与 XCode.SqlServer 适配包同版本）：连接串来自环境变量 XCode_sqlserver，未设置时跳过该场景 -->
     <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
   </ItemGroup>

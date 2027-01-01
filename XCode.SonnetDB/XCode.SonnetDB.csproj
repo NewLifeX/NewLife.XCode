@@ -26,7 +26,7 @@
   <ItemGroup>
     <Content Include="..\Doc\leaf.png" Link="leaf.png" PackagePath="\" />
     <None Include="..\README.nuget.md" Pack="true" PackagePath="\" />
-    <PackageReference Include="SonnetDB" Version="5.0.0" />
+    <PackageReference Include="SonnetDB" Version="5.4.0" />
     <ProjectReference Include="..\XCode\XCode.csproj" />
   </ItemGroup>
 </Project>

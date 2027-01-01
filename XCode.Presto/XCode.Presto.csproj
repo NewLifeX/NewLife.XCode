@@ -5,7 +5,7 @@
     <Description>Provides Presto and Trino database driver integration and SQL dialect support for XCode, with automatic modeling migration, cache cooperation and high-performance data access.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2027 NewLife</Copyright>
-    <VersionPrefix>11.25</VersionPrefix>
+    <VersionPrefix>11.26</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -26,7 +26,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.XCode</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName);Presto;Trino</PackageTags>
-    <PackageReleaseNotes>接入NewLife.Presto 1.0.2026.1201正式版；支持Presto/Trino参数化查询、数组只读强类型与FastCount；反向工程补齐注释、主键与分区索引</PackageReleaseNotes>
+    <PackageReleaseNotes>新增net8.0/net10.0目标并纳入AOT/裁剪分析器门禁；修正PrestoDB分页顺序；同步升级依赖NewLife.XCode 12.5；升级NewLife.Presto至1.0.2027.101，修复NativeAOT下泛型取值与裁剪元数据标注</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
@@ -41,7 +41,7 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NewLife.Presto" Version="1.0.2026.1201" />
+    <PackageReference Include="NewLife.Presto" Version="1.0.2027.101" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\XCode\XCode.csproj" />

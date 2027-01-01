@@ -22,7 +22,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/X</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.4；接入实体过滤器管道与数据库命令过滤器；修复按属性更新时值中And/or被误当SQL片段；加强SQL排序与表名转义防注入</PackageReleaseNotes>
+    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.5；接入显式租户与数据权限作用域、主键查询数据权限过滤；关键字搜索跳过敏感字段并补齐批量保存填充；依赖System.Data.SqlClient 4.9.1保持最新正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>

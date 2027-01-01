@@ -22,7 +22,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/X</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.4；修复无DataAdapter驱动下的数据集查询与SQLite备份兼容；加强表名与元数据转义防注入</PackageReleaseNotes>
+    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.5；升级System.Data.SQLite 2.0.5与SourceGear.sqlite3 3.55.0；修复按上限分批删除并新增日志受限清理；表结构检查去重减少sqlite_master重复查询；依赖保持最新正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>

@@ -1,5 +1,49 @@
 # NewLife.XCode 更新日志
 
+## v12.5.2027.0101 (2027-01-01)
+
+### 租户与数据权限
+- **显式过滤作用域**：新增 `FilterScope` 与 `FilterKinds`，租户过滤和数据权限过滤改为显式作用域驱动，默认不生效；未进入作用域时不再自动追加条件，避免后台任务因异步上下文残留被隐式收窄。`EnterTenant` 同时切换租户身份，`EnterTenantFilter` 只打开开关，`EnterDataScope`/`EnterAll` 打开数据权限，`Exit`/`ExitAll` 临时退出
+- **作用域一致性**：实体缓存加载使用 `ExitAll()` 读取原始数据；读写阶段过滤口径对齐，脱敏、`Map` 反查和主键查询结果过滤均遵循当前作用域
+- **租户邀请标识**：租户成员新增 `InviteKey` 字段与唯一索引，新增按租户、邀请标识查询成员的方法
+- **批量保存填充**：User/IP/Trace 过滤器补齐批量保存填充，TimeFilter 批量保存时自动填充时间字段；数据权限预填跳过主键，原始创建不执行创建预填并保持实体干净
+
+### 驱动与数据库
+- **驱动工厂手工注册**：新增 `DbFactory.RegisterFactory`、`UnregisterFactory`、`GetRegisteredFactory`，手工注册的驱动工厂优先于反射自动加载
+- **PostgreSQL**：优化反向工程架构查询与批量建表 DDL，修复唯一索引重复迁移，支持 JSON 元数据；适配包新增 net8.0/net10.0 目标，分别使用 Npgsql 10.0.4/11.0.0，netstandard2.x 继续使用 Npgsql 8.0.8
+- **SQLite**：修复按上限分批删除，按 rowid 子查询限制删除量；新增 `Log.DeleteSystemBefore`、`Log.DeleteUserBefore` 历史日志清理方法，支持最大删除行数并显式绕过数据权限过滤
+- **Presto/TDengine**：适配包新增 net8.0/net10.0 目标并纳入 AOT/裁剪分析器门禁；修正 PrestoDB 分页顺序
+- **表结构检查**：DAL 表结构检查去重，减少重复查询 `sqlite_master`
+
+### 实体与代码生成
+- **魔方控制器主键查询**：XCodeTool 生成控制器时，单主键实体可按主键参数优先查询，直接调用 `FindByKey` 并返回单行结果
+- **视图与枚举代码生成**：生成实体保留视图元数据；修复枚举字段生成 `ToObject` 导致编译失败
+- **搜索与查询**：关键字搜索只匹配普通字符串字段，跳过口令、密钥、令牌等敏感字段；高级查询 `key` 参数跟随可空上下文
+- **实体行为**：表不存在或为空时不再持久化行数缓存；移除角色 `Search` 的中性重载，避免遮盖生成的完整查询；角色权限无变化时不再产生空写
+- **校验与追踪**：数据权限预填跳过主键并抑制等值日志；DAL 埋点识别表名时排除 Set 子句与库名前缀
+
+### 测试与工程
+- **测试补充**：新增 SQLite 分批删除、PostgreSQL 唯一索引与架构查询、数据权限作用域、批量保存填充、主键查询、驱动工厂手工注册等回归测试；SonnetDB 5.4 新增的 DbDataAdapter 路径纳入测试
+- **测试稳定**：SQL 埋点测试改用独立角色名，避免依赖或删除系统角色
+- **CI 加固**：移动端冒烟补充超时与首次启动等待；龙芯与 AOT 冒烟场景更新
+- **文档与本地化**：README 扩充至 20 种语言并同步 NuGet 包说明；实体缓存刷新日志与埋点、确切行数统计补齐全语言词条
+- **升级适配**：ConfigSyncManager 泛型参数补齐裁剪注解，适配 NewLife.Core 12.2；SonnetDB 测试适配 5.4 驱动新增的 DbDataAdapter
+
+### Bug 修复
+- **[fix] 敏感字段搜索**：关键字查询默认不再匹配口令、密钥、令牌等敏感字段
+- **[fix] 枚举代码生成**：修复枚举字段生成 `ToObject` 导致编译失败
+- **[fix] 跟踪表名**：DAL 埋点识别表名时排除 Set 子句与库名前缀
+- **[fix] 角色查询**：移除角色 `Search` 中性重载，避免遮盖生成的完整查询
+
+### 依赖更新
+- **NewLife.Core**：主包与测试升级至 12.2.2027.101
+- **外部依赖**：Microsoft.CodeAnalysis.CSharp 5.13.0、Npgsql 11.0.0（netstandard2.x 与 net8.0 分别采用兼容正式版 8.0.8 与 10.0.4）、DuckDB.NET.Data.Full 2.0.1、InterSystems.Data.IRISClient 2.7.0、Microsoft.Data.Sqlite 11.0.1、Microsoft.NET.Test.Sdk 18.13.0、xunit.runner.visualstudio 4.0.2、MongoDB.Driver 3.14.2、System.Data.SQLite 2.0.5、SourceGear.sqlite3 3.55.0、SonnetDB 5.4.0、Net.IBM.Data.Db2 10.0.0.400、Oracle.ManagedDataAccess.Core 23.26.401、Microsoft.SourceLink.GitHub 11.0.101、Microsoft.Extensions.Logging.Abstractions 11.0.1、System.Diagnostics.PerformanceCounter 11.0.1、MySql.Data 26.10.0
+- **NewLife 系列**：NewLife.Core 12.2.2027.101、NewLife.Redis 7.0.2026.1201、NewLife.Remoting 4.1.2026.1201、NewLife.Stardust 3.11.2026.1201、NewLife.IP 2.7.2027.101、NewLife.NovaDb 1.0.2026.1024、NewLife.UnitTest 1.2.2026.1201 等已为最新正式版
+- **驱动更新**：NewLife.MySql 1.7.2027.101（NativeAOT/裁剪环境下改用反射映射，补齐旧目标框架词表注册）、NewLife.Presto 1.0.2027.101（修复 NativeAOT 泛型取值）、NewLife.TDengine 1.0.2027.101
+- **预发布清理**：AotSmoke 的 NewLife.NovaDb 由 1.0.2026.1220-beta1654 调整为最新正式版 1.0.2026.1024；大端内存映射索引修复待上游发布正式版
+
+---
+
 ## v12.4.2026.1201 (2026-12-01)
 
 ### 实体过滤器体系

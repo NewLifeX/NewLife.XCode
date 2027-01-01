@@ -22,7 +22,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/X</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.4；升级NewLife.MySql 1.7驱动；插入自增ID优先读取驱动LastInsertedId；修复实体映射委托绑定；加强表名与元数据转义防注入</PackageReleaseNotes>
+    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.5；升级NewLife.MySql至1.7.2027.101，适配NativeAOT/裁剪环境的实体映射与列类型处理，补齐旧目标框架词表注册；接入显式租户与数据权限作用域、主键查询数据权限过滤；关键字搜索跳过敏感字段并补齐批量保存填充</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
@@ -37,7 +37,7 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NewLife.MySql" Version="1.7.2026.1201" />
+    <PackageReference Include="NewLife.MySql" Version="1.7.2027.101" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\XCode\XCode.csproj" />

@@ -5,7 +5,7 @@
     <Description>Provides PostgreSQL database driver integration and SQL dialect support for XCode, with automatic modeling migration, cache cooperation and high-performance data access.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2027 NewLife</Copyright>
-    <VersionPrefix>11.25</VersionPrefix>
+    <VersionPrefix>11.26</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -22,7 +22,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/X</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>同步升级依赖NewLife.XCode 12.4；PostgreSQL/VastBase支持数组读写与DDL；补齐快速计数；修复按属性更新时值中And/or被误当SQL片段</PackageReleaseNotes>
+    <PackageReleaseNotes>新增net8.0/net10.0目标并分别使用Npgsql 10.0.4与11.0.0，netstandard2.x保留Npgsql 8.0.8兼容；优化PostgreSQL反向工程架构查询与批量建表DDL；修复唯一索引重复迁移并支持JSON元数据；同步升级依赖NewLife.XCode 12.5，依赖保持最新正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>

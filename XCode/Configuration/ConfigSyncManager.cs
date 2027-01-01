@@ -46,7 +46,7 @@ public class ConfigSyncManager(String appId)
     /// <param name="scope">作用域</param>
     /// <param name="skip">跳过的键集合</param>
     /// <returns>当前管理器，支持链式调用</returns>
-    public ConfigSyncManager Add<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] TConfig>(String scope, String[]? skip = null) where TConfig : Config<TConfig>, new()
+    public ConfigSyncManager Add<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] TConfig>(String scope, String[]? skip = null) where TConfig : Config<TConfig>, new()
     {
         Targets.Add(ConfigSyncTarget.Create<TConfig>(scope, skip));
 
@@ -257,7 +257,7 @@ public class ConfigSyncManager(String appId)
     /// <typeparam name="TConfig">配置类型</typeparam>
     /// <param name="scope">作用域</param>
     /// <returns>合并后的配置实例；数据库无行时返回本地当前实例</returns>
-    public TConfig LoadView<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] TConfig>(String scope) where TConfig : Config<TConfig>, new()
+    public TConfig LoadView<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] TConfig>(String scope) where TConfig : Config<TConfig>, new()
     {
         var current = Config<TConfig>.Current;
 
@@ -282,7 +282,7 @@ public class ConfigSyncManager(String appId)
     /// <typeparam name="TConfig">配置类型</typeparam>
     /// <param name="scope">作用域</param>
     /// <param name="model">配置模型</param>
-    public void SaveBoth<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] TConfig>(String scope, TConfig model) where TConfig : Config<TConfig>, new()
+    public void SaveBoth<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] TConfig>(String scope, TConfig model) where TConfig : Config<TConfig>, new()
     {
         var target = FindTarget(scope) ?? throw new InvalidOperationException($"scope [{scope}] not registered");
         if (model == null) throw new ArgumentNullException(nameof(model));
@@ -331,7 +331,7 @@ public class ConfigSyncTarget(String scope, String[]? skip = null)
     /// <param name="scope">作用域</param>
     /// <param name="skip">跳过的键集合</param>
     /// <returns>同步目标</returns>
-    public static ConfigSyncTarget Create<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] TConfig>(String scope, String[]? skip = null) where TConfig : Config<TConfig>, new() => new(scope, skip)
+    public static ConfigSyncTarget Create<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] TConfig>(String scope, String[]? skip = null) where TConfig : Config<TConfig>, new() => new(scope, skip)
     {
         Provider = () => Config<TConfig>.Provider,
         Current = () => Config<TConfig>.Current,
